@@ -13,7 +13,7 @@ import { MAX_BROWSER_PLANS, validatePlan, type SavedPlan } from '@/lib/plans';
 import { parseWatchlist } from '@/lib/watchlist';
 import { PREFS_SYNCED_STORE } from '@/lib/prefs';
 import { parseSettings, settingsFromRows, type LimitSettings } from '@/lib/positions';
-import { MAX_BROWSER_TRADES, splitNew, validateTrade, type Account, type Trade, type TradeInput } from '@/lib/trades';
+import { dropOversold, MAX_BROWSER_TRADES, oversellError, splitNew, validateTrade, type Account, type Trade, type TradeInput } from '@/lib/trades';
 
 // One source at a time: this browser stores (the server still does the maths, /api/portfolio/*), or the Sheet when a key is saved.
 export type Mode = 'browser' | 'sheet';
@@ -112,19 +112,28 @@ export async function saveTrade(form: Record<string, string>, id: string | null 
   const list = browserTrades();
   if (!id) {
     roomFor(1, list.length, MAX_BROWSER_TRADES, 'trades');
-    writeTrades([...list, stamp(checkedTrade(form), 'manual')]);
+    writeChecked(list, [...list, stamp(checkedTrade(form), 'manual')]);
     return;
   }
   const old = list.find((t) => t.id === id);
   if (!old) throw new Error('That trade no longer exists. Reload the list.');
   const value = checkedTrade('account' in form ? form : { ...form, account: old.account });
-  writeTrades(list.map((t) => (t.id === id ? { ...value, id, source: old.source, createdAt: old.createdAt } : t)));
+  writeChecked(list, list.map((t) => (t.id === id ? { ...value, id, source: old.source, createdAt: old.createdAt } : t)));
+}
+
+// Same rule as the Sheet (lib/trades-service.ts): no change may sell shares that were not held.
+// shortcut: two tabs saving at the same moment can still both pass; read and write here are one synchronous step per tab.
+function writeChecked(before: readonly Trade[], after: readonly Trade[]): void {
+  const error = oversellError(before, after);
+  if (error) throw new Error(error);
+  writeTrades(after);
 }
 
 export async function deleteTrade(id: string): Promise<void> {
   const key = sheetKey();
   if (key != null) { await call(key, `/api/trades/${id}`, { method: 'DELETE' }); return; }
-  writeTrades(browserTrades().filter((t) => t.id !== id));
+  const list = browserTrades();
+  writeChecked(list, list.filter((t) => t.id !== id));
 }
 
 export async function saveLimits(s: LimitSettings): Promise<void> {
@@ -148,12 +157,14 @@ export async function importFile(file: File, date: string, save: boolean, commis
   }
   const parsed = await call<{ date: string; trades: TradeInput[]; errors: string[] }>('', '/api/portfolio/import', { method: 'POST', body });
   const list = browserTrades();
-  const { added, skipped } = splitNew(parsed.trades, list.filter((t) => (t.account ?? 'real') === 'real'));
+  const real = list.filter((t) => (t.account ?? 'real') === 'real');
+  const fresh = splitNew(parsed.trades, real);
+  const { kept: added, errors: oversold } = dropOversold(real, fresh.added);
   if (save && added.length) {
     roomFor(added.length, list.length, MAX_BROWSER_TRADES, 'trades');
     writeTrades([...list, ...added.map((t) => stamp(t, 'broker-xlsx'))]);
   }
-  return { date: parsed.date, added, skipped, errors: parsed.errors, saved: save && added.length > 0 };
+  return { date: parsed.date, added, skipped: fresh.skipped, errors: [...parsed.errors, ...oversold], saved: save && added.length > 0 };
 }
 
 export async function listPlans(): Promise<PlansList> {

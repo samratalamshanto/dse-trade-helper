@@ -132,12 +132,15 @@ export interface Holding {
 }
 
 // Average-cost method: commission is added to the cost of buys and taken from the proceeds of sells.
-export function holdingsFrom(trades: readonly Trade[]): { holdings: Holding[]; warnings: string[] } {
+// shorts: sell id → shares sold beyond what was held. realisedBy: sell id → profit or loss of that sell.
+export function holdingsFrom(trades: readonly Trade[]): { holdings: Holding[]; warnings: string[]; shorts: Map<string, number>; realisedBy: Map<string, number> } {
   const sideOrder = (t: Trade) => (t.side === 'BUY' ? 0 : 1);
   // On the same day a buy is counted before a sell, whatever order they were typed in.
   const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date) || sideOrder(a) - sideOrder(b) || a.createdAt.localeCompare(b.createdAt));
   const by = new Map<string, Holding>();
   const warnings: string[] = [];
+  const shorts = new Map<string, number>();
+  const realisedBy = new Map<string, number>();
   for (const t of ordered) {
     const h = by.get(t.code) ?? { code: t.code, shares: 0, avgCost: 0, invested: 0, realised: 0, trades: 0 };
     const fee = t.commission ?? 0;
@@ -147,17 +150,73 @@ export function holdingsFrom(trades: readonly Trade[]): { holdings: Holding[]; w
       h.shares += t.quantity;
     } else {
       const sold = Math.min(t.quantity, h.shares);
-      if (sold < t.quantity) warnings.push(`${t.date} ${t.code}: sold ${t.quantity} but only ${h.shares} were bought before. Add the missing buy.`);
+      if (sold < t.quantity) {
+        warnings.push(`${t.date} ${t.code}: sold ${t.quantity} but only ${h.shares} were bought before. Add the missing buy.`);
+        shorts.set(t.id, t.quantity - sold);
+      }
       const avg = h.shares ? h.invested / h.shares : 0;
-      h.realised += sold * t.price - fee - sold * avg;
+      const gain = sold * t.price - fee - sold * avg;
+      realisedBy.set(t.id, gain);
+      h.realised += gain;
       h.invested -= sold * avg;
       h.shares -= sold;
     }
     h.avgCost = h.shares ? h.invested / h.shares : 0;
     by.set(t.code, h);
   }
-  return { holdings: [...by.values()].sort((a, b) => a.code.localeCompare(b.code)), warnings };
+  return { holdings: [...by.values()].sort((a, b) => a.code.localeCompare(b.code)), warnings, shorts, realisedBy };
 }
+
+const accountOf = (t: Pick<Trade, 'account'>): Account => t.account ?? 'real';
+
+function shortfalls(trades: readonly Trade[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const acc of ['real', 'paper'] as const) for (const [id, n] of holdingsFrom(trades.filter((t) => accountOf(t) === acc)).shorts) out.set(id, n);
+  return out;
+}
+
+// The first sell whose shortfall grew; an old short sell that keeps its code and account keeps its old shortfall.
+function newShort(before: readonly Trade[], after: readonly Trade[]): { sell: Trade; held: number } | null {
+  const was = shortfalls(before);
+  const old = new Map(before.map((t) => [t.id, t]));
+  for (const [id, n] of shortfalls(after)) {
+    const sell = after.find((x) => x.id === id);
+    if (!sell) continue;
+    const prev = old.get(id);
+    const allowed = prev && prev.code === sell.code && accountOf(prev) === accountOf(sell) ? was.get(id) ?? 0 : 0;
+    if (n > allowed) return { sell, held: sell.quantity - n };
+  }
+  return null;
+}
+
+const shortText = ({ sell, held }: { sell: Trade; held: number }) => `you held only ${held} ${sell.code} on ${sell.date}, so you cannot sell ${sell.quantity}. Add the buy first.`;
+
+// A change (add, edit, delete) is refused when it makes any sell sell more shares than were held.
+export function oversellError(before: readonly Trade[], after: readonly Trade[]): string | null {
+  const short = newShort(before, after);
+  return short ? `Not saved: ${shortText(short)}` : null;
+}
+
+// Import: each sell is checked against the trades before it; a sell with too few shares is left out and named in errors.
+export function dropOversold<T extends TradeInput>(existing: readonly Trade[], incoming: readonly T[]): { kept: T[]; errors: string[] } {
+  const list: Trade[] = [...existing];
+  const kept: T[] = [];
+  const errors: string[] = [];
+  // Buys go in first, so a sell is never refused for a buy that comes later in the same file.
+  const ordered = [...incoming].sort((a, b) => a.date.localeCompare(b.date) || (a.side === 'BUY' ? 0 : 1) - (b.side === 'BUY' ? 0 : 1));
+  ordered.forEach((t, i) => {
+    const trial: Trade = { ...t, id: `import-${i}`, source: 'import', createdAt: '9999' };
+    const short = newShort(list, [...list, trial]);
+    if (short) { errors.push(`Skipped ${t.side} ${t.quantity} ${t.code} on ${t.date}: ${shortText(short)}`); return; }
+    list.push(trial);
+    kept.push(t);
+  });
+  return { kept, errors };
+}
+
+// What a buy cost, or what a sell brought in, after commission.
+export const tradeAmount = (t: Pick<Trade, 'side' | 'quantity' | 'price' | 'commission'>): number =>
+  t.side === 'BUY' ? t.quantity * t.price + (t.commission ?? 0) : t.quantity * t.price - (t.commission ?? 0);
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
