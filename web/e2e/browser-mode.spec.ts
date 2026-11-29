@@ -32,8 +32,8 @@ test.describe('browser mode: a new visitor needs no password', () => {
     await expect(page.getByLabel('Password')).toBeHidden();
     await addBuy(page, 'gp', '10', '250');
     await expect(holdingsPanel(page).locator('tbody tr').filter({ hasText: 'GP' })).toContainText('10');
-    await expect(page.getByText('Invested')).toBeVisible();
-    await expect(page.locator('.panel').filter({ hasText: 'Invested' }).first()).toContainText('৳2,510.00'); // 10 × 250 plus the default 0.4% broker commission (৳10)
+    await expect(page.getByText('Cost of shares held')).toBeVisible();
+    await expect(page.locator('.panel').filter({ hasText: 'Cost of shares held' }).first()).toContainText('৳2,510.00'); // 10 × 250 plus the default 0.4% broker commission (৳10)
     await expect(page.getByRole('link', { name: 'Trades as a spreadsheet (CSV)' })).toHaveAttribute('download', 'my-trades.csv');
     await page.reload();
     await expect(holdingsPanel(page).locator('tbody tr').filter({ hasText: 'GP' })).toContainText('10');
@@ -152,7 +152,7 @@ test.describe('browser mode: export and import my data', () => {
     await seed(page, [trade('a1', 'GP', 7), trade('a2', 'ACI', 2)]);
     await page.goto('/portfolio');
     await expect(summary(page)).toContainText('৳900.00');
-    await expect(summary(page)).toContainText('cash dividends');
+    await expect(summary(page)).not.toContainText('Working out');
     const before = await summary(page).innerText();
     const { file, body } = await exportFile(page);
     expect(body).toMatchObject({ app: 'trade-helper', version: 1, plans: [], limits: null, watchlist: [] });
@@ -166,7 +166,7 @@ test.describe('browser mode: export and import my data', () => {
     page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: 'Replace what is here' }).click();
     await expect(summary(page)).toContainText('৳900.00');
-    await expect(summary(page)).toContainText('cash dividends');
+    await expect(summary(page)).not.toContainText('Working out');
     expect(await summary(page).innerText()).toBe(before);
   });
 

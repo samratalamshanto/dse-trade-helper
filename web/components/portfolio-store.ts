@@ -112,19 +112,20 @@ export async function saveTrade(form: Record<string, string>, id: string | null 
   const list = browserTrades();
   if (!id) {
     roomFor(1, list.length, MAX_BROWSER_TRADES, 'trades');
-    writeChecked(list, [...list, stamp(checkedTrade(form), 'manual')]);
+    const trade = stamp(checkedTrade(form), 'manual');
+    writeChecked(list, [...list, trade], { id: trade.id });
     return;
   }
   const old = list.find((t) => t.id === id);
   if (!old) throw new Error('That trade no longer exists. Reload the list.');
   const value = checkedTrade('account' in form ? form : { ...form, account: old.account });
-  writeChecked(list, list.map((t) => (t.id === id ? { ...value, id, source: old.source, createdAt: old.createdAt } : t)));
+  writeChecked(list, list.map((t) => (t.id === id ? { ...value, id, source: old.source, createdAt: old.createdAt } : t)), { id });
 }
 
 // Same rule as the Sheet (lib/trades-service.ts): no change may sell shares that were not held.
 // shortcut: two tabs saving at the same moment can still both pass; read and write here are one synchronous step per tab.
-function writeChecked(before: readonly Trade[], after: readonly Trade[]): void {
-  const error = oversellError(before, after);
+function writeChecked(before: readonly Trade[], after: readonly Trade[], changed: { id: string; deleted?: boolean }): void {
+  const error = oversellError(before, after, changed);
   if (error) throw new Error(error);
   writeTrades(after);
 }
@@ -133,7 +134,7 @@ export async function deleteTrade(id: string): Promise<void> {
   const key = sheetKey();
   if (key != null) { await call(key, `/api/trades/${id}`, { method: 'DELETE' }); return; }
   const list = browserTrades();
-  writeChecked(list, list.filter((t) => t.id !== id));
+  writeChecked(list, list.filter((t) => t.id !== id), { id, deleted: true });
 }
 
 export async function saveLimits(s: LimitSettings): Promise<void> {

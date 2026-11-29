@@ -84,7 +84,7 @@ export const addTrade = (input: unknown) => serial(async () => {
   if (existing) return existing;
   const trade = { ...stamp(value, 'manual'), ...(id ? { id } : {}) };
   // A trade that brings its own id is moved from the browser as it was saved there, old short sells included.
-  if (!id) refuseOversell(all, [...all, trade]);
+  if (!id) refuseOversell(all, [...all, trade], { id: trade.id });
   await appendRows([toRow(trade)]);
   return trade;
 });
@@ -97,8 +97,8 @@ async function rowOf(id: string) {
 }
 
 // shortcut: serial() locks one server process only; two instances (or an edit in the Sheet itself) can still race. Upgrade to a Sheet-level lock if that shows up.
-function refuseOversell(before: readonly Trade[], after: readonly Trade[]): void {
-  const error = oversellError(before, after);
+function refuseOversell(before: readonly Trade[], after: readonly Trade[], changed: { id: string; deleted?: boolean }): void {
+  const error = oversellError(before, after, changed);
   if (error) throw new TradeInputError(error);
 }
 
@@ -107,14 +107,14 @@ export const updateTrade = (id: string, input: unknown) => serial(async () => {
   // An edit that does not name the account keeps the trade in its own account.
   const value = checked(input && typeof input === 'object' && !('account' in input) ? { ...input, account: old.account } : input);
   const trade: Trade = { ...value, id, source: old.source, createdAt: old.createdAt };
-  refuseOversell(old.all, old.all.map((t) => (t.id === id ? trade : t)));
+  refuseOversell(old.all, old.all.map((t) => (t.id === id ? trade : t)), { id });
   await writeRow(old.row, toRow(trade));
   return trade;
 });
 
 export const deleteTrade = (id: string) => serial(async () => {
   const old = await rowOf(id);
-  refuseOversell(old.all, old.all.filter((t) => t.id !== id));
+  refuseOversell(old.all, old.all.filter((t) => t.id !== id), { id, deleted: true });
   await deleteRow(old.row, id);
 });
 

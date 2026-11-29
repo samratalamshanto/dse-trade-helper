@@ -17,25 +17,33 @@ export function signed(x: number | null): string {
   return `৳${fmt(0)}`;
 }
 
-// dividends: cash dividends on the shares held now (null while loading or unknown, undefined when nothing is held).
-export function Summary({ holdings, commissionPaid, dividends, children }: { holdings: Valued[]; commissionPaid: number; dividends?: number | null; children?: ReactNode }) {
+export interface MoneyTotals { bought: number; sold: number }
+
+// dividends: cash dividends received on every company traded, sold-out ones included (null while loading).
+// noDividendData: codes whose company data could not be read; their dividends are left out and named.
+// Total result = profit on shares held now + profit from sales + dividends received; fees are already inside all three.
+export function Summary({ holdings, commissionPaid, dividends, noDividendData = [], totals, children }: { holdings: Valued[]; commissionPaid: number; dividends: number | null; noDividendData?: string[]; totals: MoneyTotals; children?: ReactNode }) {
   const { t } = useLang();
-  const invested = holdings.reduce((a, h) => a + h.invested, 0);
+  const cost = holdings.reduce((a, h) => a + h.invested, 0);
   const value = holdings.reduce((a, h) => a + (h.value ?? h.invested), 0);
   const realised = holdings.reduce((a, h) => a + h.realised, 0);
-  const pl = value - invested;
-  const withDividends = dividends == null ? null : pl + dividends;
+  const pl = value - cost;
+  const result = dividends == null ? null : pl + realised + dividends;
+  const card = (label: string, body: ReactNode, note?: ReactNode) => (
+    <div><div className={css.label}>{t(label)}</div>{body}{note ? <div className="small muted">{typeof note === 'string' ? t(note) : note}</div> : null}</div>
+  );
   return (
     <div className={`panel ${css.summary}`}>
-      <div><div className={css.label}>{t('Value now')}</div><div className={css.value}>৳{fmt(value)}</div></div>
-      <div><div className={css.label}>{t('Invested')}</div><div className={css.value}>৳{fmt(invested)}</div></div>
-      <div><div className={css.label}>{t('Profit / loss now')}</div><div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{invested ? ` (${fmt((pl / invested) * 100)}%)` : ''}</div></div>
-      {dividends === undefined ? null : (
-        <div><div className={css.label}>{t('Profit / loss with dividends')}</div><div className={`${css.value} ${tone(withDividends)}`}>{signed(withDividends)}</div>
-          {dividends != null ? <div className="small muted">{t(`includes ৳${fmt(dividends)} cash dividends`)}</div> : null}</div>
-      )}
-      <div><div className={css.label}>{t('Profit / loss from sales')}</div><div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div></div>
-      <div><div className={css.label}>{t('Broker fees paid')}</div><div className={css.value}>৳{fmt(commissionPaid)}</div></div>
+      {card('Total result', <div className={`${css.value} ${css.headline} ${tone(result)}`}>{result == null ? t('Working out…') : signed(result)}</div>, 'Profit now + profit from sales + dividends')}
+      {card('Value now', <div className={css.value}>৳{fmt(value)}</div>)}
+      {card('Cost of shares held', <div className={css.value}>৳{fmt(cost)}</div>)}
+      {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
+      {card('Profit / loss from sales', <div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div>)}
+      {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>,
+        noDividendData.length ? <>{t('Not counted, no dividend data for:')} {noDividendData.join(', ')}</> : 'Cash dividends, sold shares included')}
+      {card('Total bought', <div className={css.value}>৳{fmt(totals.bought)}</div>, 'With commission')}
+      {card('Total sold', <div className={css.value}>৳{fmt(totals.sold)}</div>, 'After commission')}
+      {card('Broker fees paid', <div className={css.value}>৳{fmt(commissionPaid)}</div>, 'Already counted in the figures above')}
       {children ? <div className={css.summaryAction}>{children}</div> : null}
     </div>
   );

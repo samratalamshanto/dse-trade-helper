@@ -9,7 +9,7 @@ import { dropRefusedKey, listTrades, useMode } from '@/components/portfolio-stor
 import { KeyStoppedNote, UnreadableNote } from '@/components/portfolio/MyData';
 import { signed, tone } from '@/components/portfolio/Summary';
 import { Skeleton } from '@/components/ui';
-import { holdingsFrom, tradeAmount, type Account, type Trade } from '@/lib/trades';
+import { boughtAndSold, holdingsFrom, tradeAmount, type Account, type Trade } from '@/lib/trades';
 import css from '../portfolio/trades.module.css';
 
 type SideFilter = 'ALL' | 'BUY' | 'SELL';
@@ -41,9 +41,7 @@ export default function TradesPage() {
   // Profit of each sell comes from the whole account history, so a filter never changes the average cost behind it.
   const realisedBy = useMemo(() => holdingsFrom(trades ?? []).realisedBy, [trades]);
   const shown = useMemo(() => (trades ?? []).filter((t) => (side === 'ALL' || t.side === side) && (!from || t.date >= from) && (!to || t.date <= to) && matchesText(q, t.code, t.note)), [trades, side, from, to, q]);
-  const totals = useMemo(() => shown.reduce((a, t) => (t.side === 'BUY'
-    ? { ...a, bought: a.bought + tradeAmount(t) }
-    : { ...a, sold: a.sold + tradeAmount(t), earned: a.earned + (realisedBy.get(t.id) ?? 0) }), { bought: 0, sold: 0, earned: 0 }), [shown, realisedBy]);
+  const totals = useMemo(() => ({ ...boughtAndSold(shown), earned: shown.reduce((a, t) => a + (realisedBy.get(t.id) ?? 0), 0) }), [shown, realisedBy]);
   const filtered = side !== 'ALL' || from || to || q.trim();
   const clear = () => { setSide('ALL'); setFrom(''); setTo(''); setQ(''); };
   const switchTo = (a: Account) => { if (a !== account) { setTrades(null); setError(null); setAccount(a); } };
@@ -60,7 +58,7 @@ export default function TradesPage() {
       </div>
       {error ? <div className="note bad" role="alert">{error}</div> : null}
 
-      <div className={`panel ${css.section}`}>
+      {trades && !trades.length ? null : <div className={`panel ${css.section}`}>
         <div className={`${css.form} ${css.filters}`}>
           <FilterBox value={q} onChange={setQ} label="Search code or note" />
           <label className={css.wide}>{tr('Side')}
@@ -71,14 +69,15 @@ export default function TradesPage() {
           <label>{tr('From')}<input type="date" lang="en-GB" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
           <label>{tr('To')}<input type="date" lang="en-GB" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
         </div>
+        {from && to && from > to ? <p className={css.fieldError} role="alert">{tr('From is after To, so no date can match. Swap the dates.')}</p> : null}
         {filtered ? <p className="small"><button type="button" className="link-btn" onClick={clear}>{tr('Clear filters')}</button></p> : null}
-      </div>
+      </div>}
 
       {!trades && !error ? <Skeleton label={tr('Loading trades')} rows={4} /> : null}
-      {trades ? (
+      {trades?.length ? (
         <div className={`panel ${css.section}`}>
           <div className={`${css.summary} ${css.totals}`}>
-            <div><div className={css.label}>{tr('Trades shown')}</div><div className={css.value} aria-live="polite">{shown.length}</div></div>
+            <div><div className={css.label}>{tr('Trades shown')}</div><div className={css.value} aria-live="polite">{filtered ? tr(`${shown.length} of ${trades.length}`) : shown.length}</div></div>
             <div><div className={css.label}>{tr('Bought (with commission)')}</div><div className={css.value}>৳{fmt(totals.bought)}</div></div>
             <div><div className={css.label}>{tr('Sold (after commission)')}</div><div className={css.value}>৳{fmt(totals.sold)}</div></div>
             <div><div className={css.label}>{tr('Earned from sells')}</div><div className={`${css.value} ${tone(totals.earned)}`}>{signed(totals.earned)}</div></div>
@@ -86,23 +85,23 @@ export default function TradesPage() {
           <p className="small muted">{tr('Earned = sell amount after commission minus the average cost of the shares sold. Dividends are not included.')}</p>
         </div>
       ) : null}
-      {trades ? <div className={`panel table-wrap ${css.section}`}><TradeTable trades={trades} shown={shown} realisedBy={realisedBy} /></div> : null}
+      {trades ? <div className={`panel table-wrap ${css.section}`}><TradeTable trades={trades} shown={shown} realisedBy={realisedBy} onClear={clear} /></div> : null}
     </>
   );
 }
 
-function TradeTable({ trades, shown, realisedBy }: { trades: Trade[]; shown: Trade[]; realisedBy: Map<string, number> }) {
+function TradeTable({ trades, shown, realisedBy, onClear }: { trades: Trade[]; shown: Trade[]; realisedBy: Map<string, number>; onClear: () => void }) {
   const { t: tr, lang } = useLang();
-  if (!trades.length) return <p className="muted">{tr('No trades yet. Import your broker file or add one on Portfolio.')}</p>;
-  if (!shown.length) return <p className="muted">{tr('No trades match these filters.')}</p>;
+  if (!trades.length) return <p className="muted">{tr('No trades yet.')} <Link className="btn" href="/portfolio">{tr('Add a trade on Portfolio')}</Link></p>;
+  if (!shown.length) return <p className="muted">{tr('No trades match these filters.')} <button type="button" className="btn" onClick={onClear}>{tr('Clear filters')}</button></p>;
   return (
     <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th className="n">{tr('Earned')}</th><th>{tr('Note')}</th></tr></thead>
       <tbody>{shown.map((t) => {
         const earned = t.side === 'SELL' ? realisedBy.get(t.id) ?? null : null;
         return (
-          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{t.side}</span> {t.quantity} <b>{t.code}</b></td>
-            <td className="n">৳{fmt(t.price)}</td><td className="n">৳{fmt(tradeAmount(t))}</td>
-            <td className={`n ${tone(earned)}`}>{t.side === 'SELL' ? signed(earned) : '—'}</td><td className="muted">{t.note}</td></tr>
+          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
+            <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td>
+            <td className={`n ${tone(earned)}`} data-label={tr('Earned')}>{t.side === 'SELL' ? signed(earned) : '—'}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td></tr>
         );
       })}</tbody></table>
   );

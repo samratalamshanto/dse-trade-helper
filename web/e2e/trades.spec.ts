@@ -116,8 +116,8 @@ test.describe('/trades (API mocked)', () => {
     await page.route('**/api/company/GP', (r) => json(r, 200, { company: { faceValue: 10, events: { declarations: [
       { recordDate: '2026-03-03', cashPct: 105 }, { recordDate: '2026-01-20', cashPct: 100 }, { recordDate: '2026-01-01', cashPct: 100 }] } } }));
     await unlock(page);
-    await expect(page.locator('.panel').filter({ hasText: 'Profit / loss with dividends' }).first()).toContainText('+৳3,400.00');
-    await expect(page.getByText('includes ৳1,630.00 cash dividends')).toBeVisible();
+    const summary = page.locator('.panel').filter({ hasText: 'Total result' }).first();
+    await expect(summary.getByText('Dividends received').locator('..')).toContainText('৳1,630.00');
     const tbody = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Holdings', exact: true }) }).locator('tbody');
     await tbody.locator('tr').filter({ hasText: 'GP' }).getByRole('button', { name: /Details/ }).click();
     await expect(tbody.getByText('(+৳1,770.00 on price + ৳1,630.00 cash dividends)')).toBeVisible();
