@@ -65,7 +65,7 @@ test.describe('selling needs shares you hold', () => {
     await addTrade(page, 'SELL', 'GP', '1', '260', '2026-01-04');
     // The refusal shows inside the form, next to the button, and stays in view.
     const refusal = page.locator('form').getByRole('alert').filter({ hasText: 'Not saved' });
-    await expect(refusal).toContainText('you held only 0 GP on 2026-01-04');
+    await expect(refusal).toContainText('you held only 0 GP on 4 Jan 2026');
     await expect(refusal).toBeInViewport();
     expect((await stored(page)).length).toBe(1);
   });
@@ -94,7 +94,7 @@ test.describe('selling needs shares you hold', () => {
     page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: 'Delete BUY 10 GP on 2026-01-05' }).click();
     const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'All trades' }) });
-    await expect(panel.getByRole('alert')).toContainText('cannot sell 10');
+    await expect(panel.getByRole('alert')).toContainText('Not deleted: your sell of 10 GP on 6 Jan 2026 needs these shares');
     expect((await stored(page)).length).toBe(2);
   });
 
@@ -106,7 +106,7 @@ test.describe('selling needs shares you hold', () => {
     await page.goto('/portfolio');
     await openForm(page);
     await page.getByLabel('Choose broker file (.xlsx)').setInputFiles({ name: 'order-summary-07-Jan-2026.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
-    await expect(page.getByText('Skipped SELL 3 BXPHARMA on 2026-01-07', { exact: false })).toBeVisible();
+    await expect(page.getByText('Skipped SELL 3 BXPHARMA on 7 Jan 2026', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: /^Save/ }).click();
     await expect.poll(async () => (await stored(page)).map((t) => `${t.side} ${t.code}`).sort()).toEqual(['BUY GP', 'BUY WALTONHIL', 'SELL GP']);
   });
