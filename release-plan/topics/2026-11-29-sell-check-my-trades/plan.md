@@ -41,4 +41,4 @@ Revert the merge commit and redeploy. No data changes to undo.
 - [ ] Proof checked by the user: `claude-proof/2026/11/dse-sell-check-trades-page/`.
 
 ## Log
-- 2026-11-29 — built the sell check, import skip, held-shares dropdown and `/my-trades`; guide, PDF and video updates in progress.
+- 2026-11-29 — built the sell check, import skip, held-shares dropdown and `/my-trades`; guide, PDF and demo video updated; commits 12feb3f + video commit, code pushed 08:45 (c13d092); video f8e4715 merged, push pending (user).
