@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
-import { commissionFor, dateFromFileName, dedupeKey, dropOversold, fromRows, holdingsFrom, oversellError, tradeAmount, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
+import { parseAmount, commissionFor, dateFromFileName, dedupeKey, dropOversold, fromRows, holdingsFrom, oversellError, tradeAmount, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
 import { readFirstSheet, XlsxError } from '../lib/xlsx.ts';
 
 const HEADER = ['BO Code', 'Trade Code', 'Cat', '#Buy', '#Sell', '#Orders', 'BSentQty', 'SSentQty', 'TSentQty', 'AvgPrice', 'BAvgPrice', 'SAvgPrice', 'BExecQty', 'SExecQty', 'BRemQty', 'SRemQty', 'TExecQty', 'NExecQty', 'BExecVal', 'SExecVal', 'TExecVal', 'NExecVal'];
@@ -215,8 +215,8 @@ const tr = (id: string, date: string, side: 'BUY' | 'SELL', quantity: number, pr
   ({ id, date, code: 'ACMELAB', side, quantity, price, commission: null, note: '', source: 'manual', createdAt: `${date}T00:00:0${id.length}Z`, account: 'real', ...extra });
 
 test('a sell with no shares held is refused', () => {
-  const error = oversellError([], [tr('s', '2026-11-29', 'SELL', 1, 75.5)]);
-  assert.equal(error, 'Not saved: you held only 0 ACMELAB on 2026-11-29, so you cannot sell 1. Add the buy first.');
+  const error = oversellError([], [tr('s', '2026-11-29', 'SELL', 1, 75.5)], { id: 's' });
+  assert.equal(error, 'Not saved: you held only 0 ACMELAB on 29 Nov 2026, so you cannot sell 1. Check the quantity and date, or add the missing buy first.');
 });
 
 test('a sell up to the shares held is allowed, one more is refused', () => {
@@ -240,8 +240,8 @@ test('a sell before the buy date is refused', () => {
 test('deleting or shrinking a buy that a later sell needs is refused', () => {
   const buy = tr('b', '2026-11-20', 'BUY', 10, 70);
   const sell = tr('s', '2026-11-25', 'SELL', 8, 80);
-  assert.match(oversellError([buy, sell], [sell]) ?? '', /held only 0 ACMELAB on 2026-11-25, so you cannot sell 8/);
-  assert.match(oversellError([buy, sell], [{ ...buy, quantity: 5 }, sell]) ?? '', /held only 5/);
+  assert.equal(oversellError([buy, sell], [sell], { id: 'b', deleted: true }), 'Not deleted: your sell of 8 ACMELAB on 25 Nov 2026 needs these shares; only 0 would be held then. Change or delete that sell first.');
+  assert.equal(oversellError([buy, sell], [{ ...buy, quantity: 5 }, sell], { id: 'b' }), 'Not saved: your sell of 8 ACMELAB on 25 Nov 2026 needs these shares; only 5 would be held then. Change or delete that sell first.');
   assert.equal(oversellError([buy, sell], [buy]), null);
 });
 
@@ -263,7 +263,7 @@ test('import keeps sells covered by held or same-file buys and skips the rest', 
   const input = (code: string, side: 'BUY' | 'SELL', quantity: number) => ({ date: '2026-11-25', code, side, quantity, price: 80, commission: null, note: '' });
   const { kept, errors } = dropOversold(held, [input('ACMELAB', 'SELL', 2), input('GP', 'SELL', 1), input('GP', 'BUY', 3), input('BXPHARMA', 'SELL', 4)]);
   assert.deepEqual(kept.map((t) => `${t.side} ${t.code}`).sort(), ['BUY GP', 'SELL ACMELAB', 'SELL GP']);
-  assert.deepEqual(errors, ['Skipped SELL 4 BXPHARMA on 2026-11-25: you held only 0 BXPHARMA on 2026-11-25, so you cannot sell 4. Add the buy first.']);
+  assert.deepEqual(errors, ['Skipped SELL 4 BXPHARMA on 25 Nov 2026: you held only 0 BXPHARMA on 25 Nov 2026, so you cannot sell 4.']);
 });
 
 test('each sell has its own realised profit after commission', () => {
@@ -285,10 +285,17 @@ test('an imported sell that starves a later saved sell names the imported row', 
   const held = [tr('b', '2026-11-20', 'BUY', 5, 70), tr('s', '2026-11-25', 'SELL', 5, 80)];
   const { kept, errors } = dropOversold(held, [{ date: '2026-11-22', code: 'ACMELAB', side: 'SELL' as const, quantity: 2, price: 80, commission: null, note: '' }]);
   assert.equal(kept.length, 0);
-  assert.match(errors[0], /^Skipped SELL 2 ACMELAB on 2026-11-22: /);
+  assert.match(errors[0], /^Skipped SELL 2 ACMELAB on 22 Nov 2026: /);
 });
 
 test('tradeAmount: buys add commission, sells take it off', () => {
   assert.equal(tradeAmount({ side: 'BUY', quantity: 10, price: 25, commission: 1 }), 251);
   assert.equal(tradeAmount({ side: 'SELL', quantity: 10, price: 25, commission: null }), 250);
+});
+
+test('Bangla digits and commas read as numbers, for the save and the commission', () => {
+  assert.equal(parseAmount('২৫০'), 250);
+  assert.equal(parseAmount('1,000'), 1000);
+  assert.equal(commissionFor('1,000', '২৫', '0.4'), '100.00');
+  assert.equal(validateTrade({ date: '2026-11-20', code: 'GP', side: 'BUY', quantity: '৫', price: '২৫০', commission: '' }, '2026-11-29').ok, true);
 });

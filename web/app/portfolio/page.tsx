@@ -54,6 +54,9 @@ export default function PortfolioPage() {
   const [tab, setTab] = useState<'allocation' | 'income'>('allocation');
   const [data, setData] = useState<List | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Save and delete answers show next to the button that was pressed, not at the top of the page.
+  const [formNote, setFormNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -73,8 +76,8 @@ export default function PortfolioPage() {
   const lots = useMemo<Lot[]>(() => (data?.holdings ?? []).filter((h) => h.shares > 0).map((h) => ({ code: h.code, shares: h.shares, buyPrice: h.avgCost })), [data]);
   const liveMap = useMemo(() => Object.fromEntries(companies.map((c) => [c.code, { price: c.price, changePct: c.changePct ?? null }])), [companies]);
   const grouped = useMemo(() => aggregateLots(lots, liveMap), [lots, liveMap]);
-  // Every past declaration of each held code, from the company page's data; a code that fails to load shows "—".
-  const heldCodes = useMemo(() => (data?.holdings ?? []).filter((h) => h.shares > 0).map((h) => h.code).join(','), [data]);
+  // Every past declaration of each code ever traded (sold-out ones paid dividends too), from the company page's data; a code that fails to load shows "—".
+  const heldCodes = useMemo(() => [...new Set((data?.trades ?? []).map((t) => t.code))].sort().join(','), [data]);
   const [pastDividends, setPastDividends] = useState<Record<string, PastDividends>>({});
   useEffect(() => {
     if (!heldCodes) return;
@@ -114,17 +117,19 @@ export default function PortfolioPage() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
+    setBusy(true); setFormNote(null); setListError(null);
     try {
       await saveTrade({ ...form, account }, editing);
+      const done = `Saved: ${form.side} ${form.quantity} ${form.code.toUpperCase()} on ${fmtDate(form.date)}.`;
       setForm(blank()); setEditing(null); await load(account);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save the trade.'); setBusy(false); }
+      setFormNote({ ok: true, text: done });
+    } catch (err) { setFormNote({ ok: false, text: err instanceof Error ? err.message : 'Could not save the trade.' }); setBusy(false); }
   };
 
   const remove = async (t: Trade) => {
     if (!window.confirm(`Delete ${t.side} ${t.quantity} ${t.code} on ${fmtDate(t.date)}?`)) return;
-    setBusy(true);
-    try { await deleteTrade(t.id); await load(account); } catch (err) { setError(err instanceof Error ? err.message : 'Could not delete.'); setBusy(false); }
+    setBusy(true); setListError(null); setFormNote(null);
+    try { await deleteTrade(t.id); await load(account); } catch (err) { setListError(err instanceof Error ? err.message : 'Could not delete.'); setBusy(false); }
   };
 
   // One normal save per old lot, through the same path as Add trade (this browser or the Sheet).
@@ -178,6 +183,11 @@ export default function PortfolioPage() {
   const livePrice = (code: string) => { const p = companies.find((c) => c.code === code)?.price; return p == null ? '' : String(p); };
   const setCode = (v: string) => setForm((f) => {
     const code = v.toUpperCase();
+    // A price typed for one company never carries over to another: a new code brings its own price, or none.
+    if (code !== f.code && f.price !== '') {
+      const price = f.date === dhakaToday() ? livePrice(code) : '';
+      return { ...f, code, price, commission: isAuto(f) ? commissionFor(f.quantity, price, feePct) : f.commission };
+    }
     if (f.date !== dhakaToday() || (f.price !== '' && f.price !== livePrice(f.code))) return { ...f, code };
     const price = livePrice(code);
     return { ...f, code, price, commission: isAuto(f) ? commissionFor(f.quantity, price, feePct) : f.commission };
@@ -189,15 +199,22 @@ export default function PortfolioPage() {
   const held = (data?.holdings ?? []).filter((h) => h.shares > 0);
   const today = dhakaToday();
   const dividendsOf = (code: string) => { const p = pastDividends[code]; return p && data ? dividendsReceived(data.trades, code, p.declarations, p.faceValue, today) : null; };
-  const allDividends = held.reduce<number | null>((a, h) => { const d = dividendsOf(h.code); return a == null || d == null ? null : a + d; }, 0);
+  const allDividends = heldCodes ? heldCodes.split(',').reduce<number | null>((a, code) => { const d = dividendsOf(code); return a == null || d == null ? null : a + d; }, 0) : 0;
+  const moneyTotals = (data?.trades ?? []).reduce((a, t) => (t.side === 'BUY' ? { ...a, bought: a.bought + tradeAmount(t) } : { ...a, sold: a.sold + tradeAmount(t) }), { bought: 0, sold: 0 });
+  const closed = (data?.holdings ?? []).filter((h) => h.shares === 0);
   const sellFeePct = feePct.trim() !== '' && !badPct ? Number(feePct) : BROKER_COMMISSION_PCT;
   const portfolioValue = held.reduce((a, h) => a + (h.value ?? h.invested), 0);
 
   // A new sell picks from the shares held now, so a share you do not hold cannot be chosen; the save still checks the trade date.
   const sellPick = form.side === 'SELL' && !editing;
   const heldNow = sellPick ? held.find((h) => h.code === form.code) : undefined;
+  const tooMany = heldNow != null && Number(form.quantity) > heldNow.shares;
   // A code that is not held is cleared with the price it filled in, so a sell never keeps another company's price.
   const setSide = (side: string) => setForm((f) => ({ ...f, side, ...(side === 'SELL' && !editing && !held.some((h) => h.code === f.code) ? { code: '', price: '', commission: '' } : {}) }));
+
+  const startSell = (code: string) => { setEditing(null); setFormNote(null); setForm({ ...blank(), side: 'SELL', code, price: livePrice(code) }); openAdd(); };
+  // The company list covers every DSE code; a typed code not on it is a typing mistake, not a trade.
+  const unknownCode = !sellPick && companies.length > 0 && form.code.trim() !== '' && !companies.some((c) => c.code === form.code.trim().toUpperCase());
 
   const openAdd = () => { setAddOpen(true); requestAnimationFrame(() => addRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
@@ -225,21 +242,22 @@ export default function PortfolioPage() {
       {data?.badRows.length ? <div className="note warn">{tr(`Rows ${data.badRows.join(', ')} in your Google Sheet could not be read; fix them in the Sheet.`)}</div> : null}
       {paper ? null : <OldLots busy={busy} postLot={postOldLot} onDone={oldLotsDone} />}
       {data ? (
-        <Summary holdings={data.holdings} commissionPaid={commissionPaid} dividends={held.length ? allDividends : undefined}>
+        <Summary holdings={data.holdings} commissionPaid={commissionPaid} dividends={allDividends} totals={moneyTotals}>
           <button type="button" className="btn" onClick={openAdd}>{tr(paper ? 'Add a practice trade' : 'Add a trade')}</button>
         </Summary>
       ) : busy ? <Skeleton label={tr('Loading trades')} rows={4} /> : null}
       {data?.holdings.length ? (
         <div className={`panel table-wrap ${css.section}`}><h2 className="h3">{tr('Holdings')}</h2>
+        {!held.length ? <p className="muted">{tr('You hold no shares now.')}</p> : null}
         <p className="small muted">{tr('The status comes from fixed rules on your numbers and public DSE data. It is a learning aid, not advice. Tap a status to see why.')}</p>
         <table className="cards">
           <thead><tr><th>{tr('Code')}</th><th className="n">{tr('Shares')}</th><th className="n">{tr('Avg cost')}</th><th className="n">{tr('Price now')}</th><th className="n">{tr('Value')}</th><th className="n">{tr('Profit / loss')}</th><th>{tr('52-wk')}</th><th>{tr('Signal · your rules')}</th></tr></thead>
-          <tbody>{data.holdings.map((h) => {
+          <tbody>{held.map((h) => {
             const open = openReasons === h.code;
             const co = companies.find((x) => x.code === h.code);
             return (
               <Fragment key={h.code}>
-                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
+                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
                   <td className="n" data-label={tr('Price now')}>{h.price == null ? '—' : `৳${fmt(h.price)}`}</td><td className="n" data-label={tr('Value')}>{h.value == null ? '—' : `৳${fmt(h.value)}`}</td><td className={`n ${tone(h.unrealised)}`} data-label={tr('Profit / loss')}>{signed(h.unrealised)}</td>
                   <td data-label={tr('52-wk')}><RangeCell price={h.price} low={co?.weekLow52 ?? null} high={co?.weekHigh52 ?? null} /></td>
                   <td className={css.check}>{co ? <><SignalPill signal={co.signal as Signal} href={'/c/' + encodeURIComponent(h.code)} missed={co.missed} /> </> : null}{h.check || h.shares > 0 ? (
@@ -257,7 +275,9 @@ export default function PortfolioPage() {
                 ) : null}
               </Fragment>
             );
-          })}</tbody></table></div>
+          })}</tbody></table>
+        {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b>{h.code}</b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
+        </div>
       ) : null}
       {paper ? null : (
         <div className={`panel ${css.section}`}>
@@ -303,7 +323,7 @@ export default function PortfolioPage() {
           </div>
         ) : null}
       </div>}
-      <form className={css.section} onSubmit={save}>
+      <form className={css.section} onSubmit={save} onChange={() => setFormNote(null)}>
         <h3>{tr(editing ? 'Edit trade' : 'Add a trade')}{paper ? ' ' + tr('(practice)') : ''}</h3>
         <div className={`${css.form} ${css.tradeForm}`}>
           <label>{tr('Date')}<input type="date" lang="en-GB" value={form.date} max={dhakaToday()} onChange={set('date')} required /></label>
@@ -314,18 +334,23 @@ export default function PortfolioPage() {
               {held.map((h) => <option key={h.code} value={h.code}>{tr(`${h.code} — ${h.shares} held`)}</option>)}
             </select></label>
           ) : (
-            <label>{tr('Code')}<input list="trade-codes" value={form.code} onChange={(e) => setCode(e.target.value)} placeholder="GP" required /></label>
+            <label>{tr('Code')}<input list="trade-codes" value={form.code} onChange={(e) => setCode(e.target.value)} placeholder={tr('e.g. GP')} required aria-invalid={unknownCode || undefined} aria-describedby={unknownCode ? 'bad-code' : undefined} className={unknownCode ? css.invalid : undefined} />
+              {unknownCode ? <span id="bad-code" className={css.fieldError} role="alert">{tr(`${form.code.trim().toUpperCase()} is not a DSE company code.`)}</span> : null}</label>
           )}
           <datalist id="trade-codes">{companies.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</datalist>
           <label><span>{tr('Quantity')}{sellPick && heldNow ? <span id="held-hint"> · {tr(`You hold ${heldNow.shares}`)}</span> : null}</span>
-            <input inputMode="numeric" value={form.quantity} onChange={setAmount('quantity')} required /></label>
+            <input inputMode="numeric" value={form.quantity} onChange={setAmount('quantity')} required aria-invalid={tooMany || undefined} aria-describedby={tooMany ? 'too-many' : undefined} className={tooMany ? css.invalid : undefined} />
+            {heldNow && !tooMany ? <button type="button" className="link-btn small" onClick={() => setAmount('quantity')({ target: { value: String(heldNow.shares) } })}>{tr(`Sell all ${heldNow.shares}`)}</button> : null}
+            {tooMany ? <span id="too-many" className={css.fieldError} role="alert">{tr(`You hold only ${heldNow.shares} ${heldNow.code}. You cannot sell ${form.quantity}.`)}</span> : null}</label>
           <label>{tr('Price ৳')}<input inputMode="decimal" value={form.price} onChange={setAmount('price')} required /></label>
           <label>{tr('Commission % (broker fee)')}<input type="number" min={0} max={MAX_COMMISSION_PCT} step={0.01} value={feePct} onChange={(e) => changePct(e.target.value)} aria-describedby="fee-hint" /></label>
           <label>{tr('Commission ৳')}<input inputMode="decimal" value={form.commission} onChange={set('commission')} aria-describedby="fee-hint" /></label>
           <label>{tr('Note')}<input value={form.note} onChange={set('note')} maxLength={200} /></label>
           <div className={css.actions}>
-            <button className="btn primary" type="submit" disabled={busy || (sellPick && !held.length)}>{tr(editing ? 'Save changes' : paper ? 'Add practice trade' : 'Add trade')}</button>
+            <button className="btn primary" type="submit" disabled={busy || (sellPick && !held.length) || tooMany || unknownCode}>{tr(editing ? 'Save changes' : paper ? 'Add practice trade' : 'Add trade')}</button>
             {editing ? <button className="link-btn" type="button" onClick={() => { setEditing(null); setForm(blank()); }}>{tr('Cancel')}</button> : null}
+            {sellPick && !held.length ? <span className={css.fieldError}>{tr('You hold no shares in this account, so there is nothing to sell. Switch Side to BUY, or add your buy first.')}</span> : null}
+            {formNote ? <span className={`note ${formNote.ok ? 'good' : 'bad'} ${css.formNote}`} role={formNote.ok ? 'status' : 'alert'}>{tr(formNote.text)}</span> : null}
           </div>
         </div>
         {badPct ? <p className="note warn" role="alert">{tr(`Commission % must be from 0 to ${MAX_COMMISSION_PCT}.`)} {tr('Commission is not filled in until it is fixed.')}</p> : null}
@@ -333,12 +358,13 @@ export default function PortfolioPage() {
       </form>
       </details>
       <div className={`panel table-wrap ${css.section}`}><div className={css.listHead}><h2 className="h3">{tr('All trades')}</h2><Link className="btn" href="/my-trades">{tr('Search trades and earnings')}</Link></div>
+        {listError ? <div className="note bad" role="alert">{tr(listError)}</div> : null}
         {data && !data.trades.length ? <p className="muted">{tr(paper ? 'No practice trades yet. Add one above to try it out.' : 'No trades yet. Import your broker file or add one above.')}</p> : null}
         {data?.trades.length ? (
           <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th /></tr></thead>
             <tbody>{data.trades.map((t) => (
-              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{t.side}</span> {t.quantity} <b>{t.code}</b></td>
-                <td className="n">৳{fmt(t.price)}</td><td className="n">৳{fmt(tradeAmount(t))}</td><td className="muted">{t.note}</td>
+              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
+                <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td>
                 <td className={css.actions}>
                   <button className="link-btn" type="button" aria-label={`Edit ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => { setEditing(t.id); setForm({ date: t.date, code: t.code, side: t.side, quantity: String(t.quantity), price: String(t.price), commission: t.commission == null ? '' : String(t.commission), note: t.note }); openAdd(); }}>{tr('Edit')}</button>
                   <button className="link-btn danger" type="button" aria-label={`Delete ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => void remove(t)}>{tr('Delete')}</button>

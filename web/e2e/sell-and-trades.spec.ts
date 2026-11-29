@@ -44,6 +44,7 @@ test.describe('selling needs shares you hold', () => {
     await expect(page.getByRole('combobox', { name: /^Code/ })).toBeDisabled();
     await expect(page.getByRole('combobox', { name: /^Code/ })).toContainText('None held');
     await expect(page.getByRole('button', { name: 'Add trade' })).toBeDisabled();
+    await expect(page.getByText('You hold no shares in this account, so there is nothing to sell.')).toBeVisible();
     expect(await stored(page)).toEqual([]);
   });
 
@@ -62,17 +63,28 @@ test.describe('selling needs shares you hold', () => {
     await seed(page, [tr('1', '2026-01-05', 'GP', 'BUY', 10, 250)]);
     await page.goto('/portfolio');
     await addTrade(page, 'SELL', 'GP', '1', '260', '2026-01-04');
-    await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('you held only 0 GP on 2026-01-04');
+    // The refusal shows inside the form, next to the button, and stays in view.
+    const refusal = page.locator('form').getByRole('alert').filter({ hasText: 'Not saved' });
+    await expect(refusal).toContainText('you held only 0 GP on 2026-01-04');
+    await expect(refusal).toBeInViewport();
     expect((await stored(page)).length).toBe(1);
   });
 
-  test('a sell up to the held shares is saved; one more is refused', async ({ page }) => {
+  test('a saved sell says so beside the button; typing more than held warns at once and blocks Add', async ({ page }) => {
     await seed(page, [tr('1', '2026-01-05', 'GP', 'BUY', 10, 250)]);
     await page.goto('/portfolio');
     await addTrade(page, 'SELL', 'GP', '4', '260');
+    await expect(page.locator('form').getByRole('status')).toContainText('Saved: SELL 4 GP');
     await expect.poll(async () => (await stored(page)).map((t) => `${t.side} ${t.quantity}`)).toEqual(['BUY 10', 'SELL 4']);
-    await addTrade(page, 'SELL', 'GP', '7', '260');
-    await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('you held only 6 GP');
+    await side(page).selectOption('SELL');
+    await page.getByRole('combobox', { name: /^Code/ }).selectOption('GP');
+    await page.getByLabel('Quantity').fill('89');
+    await expect(page.locator('#too-many')).toHaveText('You hold only 6 GP. You cannot sell 89.');
+    await expect(page.getByLabel('Quantity')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('button', { name: 'Add trade' })).toBeDisabled();
+    await page.getByLabel('Quantity').fill('6');
+    await expect(page.locator('#too-many')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add trade' })).toBeEnabled();
     expect((await stored(page)).length).toBe(2);
   });
 
@@ -81,7 +93,8 @@ test.describe('selling needs shares you hold', () => {
     await page.goto('/portfolio');
     page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: 'Delete BUY 10 GP on 2026-01-05' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('cannot sell 10');
+    const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'All trades' }) });
+    await expect(panel.getByRole('alert')).toContainText('cannot sell 10');
     expect((await stored(page)).length).toBe(2);
   });
 
@@ -153,6 +166,65 @@ test.describe('/my-trades: search, filters and earnings', () => {
 
   test('empty account says how to start', async ({ page }) => {
     await page.goto('/my-trades');
-    await expect(page.getByText('No trades yet. Import your broker file or add one on Portfolio.')).toBeVisible();
+    await expect(page.getByText('No trades yet.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Add a trade on Portfolio' })).toHaveAttribute('href', '/portfolio');
+    await expect(page.getByText('Trades shown')).toHaveCount(0);
+  });
+});
+
+test.describe('portfolio summary and holdings, from a user point of view', () => {
+  // GP: buy 10 @250 (+10 fee) → avg 251; sell 4 @280 (−4 fee) → +112. SPCL: buy 6 @68 (+2), sell all 6 @70 (−2) → +8.
+  const TRADES = [
+    tr('1', '2026-01-05', 'GP', 'BUY', 10, 250, 10), tr('2', '2026-02-10', 'GP', 'SELL', 4, 280, 4),
+    tr('3', '2026-01-06', 'SPCL', 'BUY', 6, 68, 2), tr('4', '2026-02-11', 'SPCL', 'SELL', 6, 70, 2),
+  ];
+  const card = (page: Page, label: string) => page.locator('.panel').filter({ hasText: 'Total result' }).first().getByText(label, { exact: true }).locator('..');
+
+  test.beforeEach(async ({ page }) => {
+    // SPCL paid ৳1 a share with a record date while 6 were held: ৳6 received, though SPCL is sold out now.
+    await page.route('**/api/company/SPCL', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ company: { faceValue: 10, events: { declarations: [{ recordDate: '2026-02-01', cashPct: 10 }] } } }) }));
+    await page.route('**/api/company/GP', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ company: { faceValue: 10, events: { declarations: [] } } }) }));
+  });
+
+  test('summary shows total bought, total sold, dividends received (sold-out included) and a total result', async ({ page }) => {
+    await seed(page, TRADES);
+    await page.goto('/portfolio');
+    await expect(card(page, 'Total bought')).toContainText('৳2,920.00');
+    await expect(card(page, 'Total sold')).toContainText('৳1,530.00');
+    await expect(card(page, 'Profit / loss from sales')).toContainText('+৳120.00');
+    await expect(card(page, 'Dividends received')).toContainText('৳6.00');
+    await expect(card(page, 'Cost of shares held')).toContainText('৳1,506.00');
+    await expect(card(page, 'Broker fees paid')).toContainText('Already counted in the figures above');
+  });
+
+  test('sold-out holdings leave the table and show their result in one line; a held row has a Sell button that fills the form', async ({ page }) => {
+    await seed(page, TRADES);
+    await page.goto('/portfolio');
+    const holdings = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Holdings', exact: true }) });
+    await expect(holdings.locator('tbody tr').filter({ hasText: 'SPCL' })).toHaveCount(0);
+    await expect(holdings.getByText('Sold out:')).toContainText('SPCL +৳8.00');
+    await holdings.getByRole('button', { name: 'Sell GP' }).click();
+    await expect(side(page)).toHaveValue('SELL');
+    await expect(page.getByRole('combobox', { name: /^Code/ })).toHaveValue('GP');
+    await page.getByRole('button', { name: 'Sell all 6' }).click();
+    await expect(page.getByLabel('Quantity')).toHaveValue('6');
+  });
+
+  test('a typed code that is not on the DSE list is flagged and cannot be added', async ({ page }) => {
+    await page.goto('/portfolio');
+    await openForm(page);
+    await page.getByLabel('Code').fill('ZZZNOPE');
+    await expect(page.locator('#bad-code')).toHaveText('ZZZNOPE is not a DSE company code.');
+    await expect(page.getByRole('button', { name: 'Add trade' })).toBeDisabled();
+  });
+
+  test('a price typed for one company does not carry over when the code changes', async ({ page }) => {
+    await seed(page, TRADES);
+    await page.goto('/portfolio');
+    await openForm(page);
+    await page.getByLabel('Code').fill('GP');
+    await page.getByLabel('Price ৳').fill('999');
+    await page.getByLabel('Code').fill('SPCL');
+    await expect(page.getByLabel('Price ৳')).not.toHaveValue('999');
   });
 });

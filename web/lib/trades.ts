@@ -8,7 +8,8 @@ export const MAX_COMMISSION_PCT = 5;
 
 // Broker commission in taka at pct % of the trade value; '' until quantity and price are positive numbers.
 export function commissionFor(quantity: string, price: string, pct: string): string {
-  const q = Number(quantity), p = Number(price), r = pct.trim() ? Number(pct) : NaN;
+  // Same reading as the save (commas, ৳, Bangla digits), so the fee is never missing for a number the save accepts.
+  const q = parseAmount(quantity) ?? NaN, p = parseAmount(price) ?? NaN, r = pct.trim() ? Number(pct) : NaN;
   if (!(q > 0) || !(p > 0) || !(r >= 0) || r > MAX_COMMISSION_PCT) return '';
   return (Math.round(q * p * r) / 100).toFixed(2);
 }
@@ -47,7 +48,8 @@ const NUMBER_RE = /^\d+(\.\d+)?$/;
 export function parseAmount(raw: unknown): number | null {
   if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? raw : null;
   if (typeof raw !== 'string') return null;
-  const s = raw.replace(/[,৳\s]/g, '');
+  // Bangla digits (from a Bangla phone keyboard) read as the same numbers.
+  const s = raw.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6)).replace(/[,৳\s]/g, '');
   return NUMBER_RE.test(s) ? Number(s) : null;
 }
 
@@ -67,7 +69,7 @@ export function validateTrade(input: unknown, today = dhakaToday()): Result<Trad
   const side = typeof t.side === 'string' ? t.side.trim().toUpperCase() : '';
   if (side !== 'BUY' && side !== 'SELL') return { ok: false, error: 'Side must be BUY or SELL.' };
   const quantity = parseAmount(t.quantity);
-  if (quantity == null || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return { ok: false, error: 'Quantity must be a whole number of shares, 1 or more.' };
+  if (quantity == null || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return { ok: false, error: 'Quantity must be a whole number of shares, from 1 to 10,000,000.' };
   const price = parseAmount(t.price);
   if (price == null || price <= 0 || price > MAX_PRICE) return { ok: false, error: 'Price must be a positive amount in taka.' };
   const commissionRaw = t.commission;
@@ -189,12 +191,18 @@ function newShort(before: readonly Trade[], after: readonly Trade[]): { sell: Tr
   return null;
 }
 
-const shortText = ({ sell, held }: { sell: Trade; held: number }) => `you held only ${held} ${sell.code} on ${sell.date}, so you cannot sell ${sell.quantity}. Add the buy first.`;
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayText = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const shortText = ({ sell, held }: { sell: Trade; held: number }) => `you held only ${held} ${sell.code} on ${dayText(sell.date)}, so you cannot sell ${sell.quantity}.`;
 
 // A change (add, edit, delete) is refused when it makes any sell sell more shares than were held.
-export function oversellError(before: readonly Trade[], after: readonly Trade[]): string | null {
+// changed: the trade added, edited or deleted, so the message can say which trade is the problem.
+export function oversellError(before: readonly Trade[], after: readonly Trade[], changed?: { id: string; deleted?: boolean }): string | null {
   const short = newShort(before, after);
-  return short ? `Not saved: ${shortText(short)}` : null;
+  if (!short) return null;
+  if (!changed || (!changed.deleted && short.sell.id === changed.id)) return `Not saved: ${shortText(short)} Check the quantity and date, or add the missing buy first.`;
+  const { sell, held } = short;
+  return `${changed.deleted ? 'Not deleted' : 'Not saved'}: your sell of ${sell.quantity} ${sell.code} on ${dayText(sell.date)} needs these shares; only ${held} would be held then. Change or delete that sell first.`;
 }
 
 // Import: each sell is checked against the trades before it; a sell with too few shares is left out and named in errors.
@@ -207,7 +215,7 @@ export function dropOversold<T extends TradeInput>(existing: readonly Trade[], i
   ordered.forEach((t, i) => {
     const trial: Trade = { ...t, id: `import-${i}`, source: 'import', createdAt: '9999' };
     const short = newShort(list, [...list, trial]);
-    if (short) { errors.push(`Skipped ${t.side} ${t.quantity} ${t.code} on ${t.date}: ${shortText(short)}`); return; }
+    if (short) { errors.push(`Skipped ${t.side} ${t.quantity} ${t.code} on ${dayText(t.date)}: ${shortText(short)}`); return; }
     list.push(trial);
     kept.push(t);
   });

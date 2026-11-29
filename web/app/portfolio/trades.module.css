@@ -28,7 +28,7 @@
 .switch .onPractice { color: var(--warn); box-shadow: inset 0 -3px 0 var(--warn); }
 /* The add-trade form: four fields a row, so it makes two even rows with the button below. */
 .tradeForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.tradeForm > .actions { grid-column: 1 / -1; }
+.tradeForm > .actions { grid-column: 1 / -1; align-items: center; }
 @media (max-width: 640px) { .tradeForm { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .banner { font-size: 15px; }
 /* Practice panels get a dashed amber edge so they cannot be mistaken for the real account. */
@@ -46,3 +46,8 @@
   .filters > :global(.search), .filters > .wide { grid-column: 1 / -1; }
   .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.invalid { border-color: var(--down) !important; outline-color: var(--down); }
+.fieldError { color: var(--down); font-size: 13px; font-weight: 600; }
+.formNote { margin: 0; padding: 8px 12px; font-size: 14px; }
+.headline { font-size: 28px; }
+.closed { margin: 10px 0 0; }
