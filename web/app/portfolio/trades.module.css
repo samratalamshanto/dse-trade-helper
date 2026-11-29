@@ -34,3 +34,15 @@
 /* Practice panels get a dashed amber edge so they cannot be mistaken for the real account. */
 .practice :global(.panel) { border: 2px dashed var(--warn); }
 .topAlign { align-items: start; }
+.listHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.listHead h2 { margin: 0; }
+/* Trades page: the search box takes two columns, side and dates one each. */
+.filters { grid-template-columns: 2fr 1fr 1fr 1fr; }
+.filters > :global(.search) { align-self: end; max-width: none; min-width: 0; }
+/* .form input resets padding; the search box keeps room for its icon. */
+.filters > :global(.search) input { padding-left: 38px; }
+@media (max-width: 640px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters > :global(.search), .filters > .wide { grid-column: 1 / -1; }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

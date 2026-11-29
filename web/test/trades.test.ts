@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
-import { commissionFor, dateFromFileName, dedupeKey, fromRows, holdingsFrom, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
+import { commissionFor, dateFromFileName, dedupeKey, dropOversold, fromRows, holdingsFrom, oversellError, tradeAmount, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
 import { readFirstSheet, XlsxError } from '../lib/xlsx.ts';
 
 const HEADER = ['BO Code', 'Trade Code', 'Cat', '#Buy', '#Sell', '#Orders', 'BSentQty', 'SSentQty', 'TSentQty', 'AvgPrice', 'BAvgPrice', 'SAvgPrice', 'BExecQty', 'SExecQty', 'BRemQty', 'SRemQty', 'TExecQty', 'NExecQty', 'BExecVal', 'SExecVal', 'TExecVal', 'NExecVal'];
@@ -209,4 +209,86 @@ test('parseOrderSummary adds the broker rate as commission; no rate keeps it emp
   const withFee = parseOrderSummary(rows, '2026-11-19', '2026-11-19', '0.4').trades;
   assert.deepEqual(withFee.map((t) => [t.side, t.commission]), [['BUY', 90.68], ['SELL', 9.2]]);
   assert.deepEqual(parseOrderSummary(rows, '2026-11-19', '2026-11-19').trades.map((t) => t.commission), [null, null]);
+});
+
+const tr = (id: string, date: string, side: 'BUY' | 'SELL', quantity: number, price: number, extra: Partial<Trade> = {}): Trade =>
+  ({ id, date, code: 'ACMELAB', side, quantity, price, commission: null, note: '', source: 'manual', createdAt: `${date}T00:00:0${id.length}Z`, account: 'real', ...extra });
+
+test('a sell with no shares held is refused', () => {
+  const error = oversellError([], [tr('s', '2026-11-29', 'SELL', 1, 75.5)]);
+  assert.equal(error, 'Not saved: you held only 0 ACMELAB on 2026-11-29, so you cannot sell 1. Add the buy first.');
+});
+
+test('a sell up to the shares held is allowed, one more is refused', () => {
+  const buy = tr('b', '2026-11-20', 'BUY', 10, 70);
+  assert.equal(oversellError([buy], [buy, tr('s', '2026-11-25', 'SELL', 10, 80)]), null);
+  assert.match(oversellError([buy], [buy, tr('s', '2026-11-25', 'SELL', 11, 80)]) ?? '', /held only 10 ACMELAB/);
+});
+
+test('a buy and a sell on the same day count the buy first', () => {
+  const buy = tr('b', '2026-11-25', 'BUY', 5, 70, { createdAt: '2026-11-25T10:00:00Z' });
+  const sell = tr('s', '2026-11-25', 'SELL', 5, 72, { createdAt: '2026-11-25T09:00:00Z' });
+  assert.equal(oversellError([sell], [sell, buy]), null);
+  assert.equal(oversellError([buy], [buy, sell]), null);
+});
+
+test('a sell before the buy date is refused', () => {
+  const buy = tr('b', '2026-11-25', 'BUY', 5, 70);
+  assert.match(oversellError([buy], [buy, tr('s', '2026-11-24', 'SELL', 1, 72)]) ?? '', /held only 0/);
+});
+
+test('deleting or shrinking a buy that a later sell needs is refused', () => {
+  const buy = tr('b', '2026-11-20', 'BUY', 10, 70);
+  const sell = tr('s', '2026-11-25', 'SELL', 8, 80);
+  assert.match(oversellError([buy, sell], [sell]) ?? '', /held only 0 ACMELAB on 2026-11-25, so you cannot sell 8/);
+  assert.match(oversellError([buy, sell], [{ ...buy, quantity: 5 }, sell]) ?? '', /held only 5/);
+  assert.equal(oversellError([buy, sell], [buy]), null);
+});
+
+test('practice shares cannot be sold from the real account', () => {
+  const paperBuy = tr('b', '2026-11-20', 'BUY', 10, 70, { account: 'paper' });
+  assert.match(oversellError([paperBuy], [paperBuy, tr('s', '2026-11-25', 'SELL', 1, 80)]) ?? '', /held only 0/);
+  assert.equal(oversellError([paperBuy], [paperBuy, tr('s', '2026-11-25', 'SELL', 1, 80, { account: 'paper' })]), null);
+});
+
+test('an old short sell does not block other changes, and it can be deleted', () => {
+  const bad = tr('s', '2026-11-29', 'SELL', 1, 75.5);
+  assert.equal(oversellError([bad], [bad, tr('b', '2026-11-29', 'BUY', 3, 70, { code: 'GP' })]), null);
+  assert.equal(oversellError([bad], []), null);
+  assert.match(oversellError([bad], [{ ...bad, quantity: 2 }]) ?? '', /cannot sell 2/);
+});
+
+test('import keeps sells covered by held or same-file buys and skips the rest', () => {
+  const held = [tr('b', '2026-11-20', 'BUY', 2, 70)];
+  const input = (code: string, side: 'BUY' | 'SELL', quantity: number) => ({ date: '2026-11-25', code, side, quantity, price: 80, commission: null, note: '' });
+  const { kept, errors } = dropOversold(held, [input('ACMELAB', 'SELL', 2), input('GP', 'SELL', 1), input('GP', 'BUY', 3), input('BXPHARMA', 'SELL', 4)]);
+  assert.deepEqual(kept.map((t) => `${t.side} ${t.code}`).sort(), ['BUY GP', 'SELL ACMELAB', 'SELL GP']);
+  assert.deepEqual(errors, ['Skipped SELL 4 BXPHARMA on 2026-11-25: you held only 0 BXPHARMA on 2026-11-25, so you cannot sell 4. Add the buy first.']);
+});
+
+test('each sell has its own realised profit after commission', () => {
+  const { realisedBy } = holdingsFrom([tr('b', '2026-11-20', 'BUY', 10, 70, { commission: 10 }), tr('s1', '2026-11-25', 'SELL', 4, 80, { commission: 2 }), tr('s2', '2026-11-26', 'SELL', 6, 60)]);
+  // average cost (700 + 10) / 10 = 71
+  assert.equal(realisedBy.get('s1'), 4 * 80 - 2 - 4 * 71);
+  assert.equal(realisedBy.get('s2'), 6 * 60 - 6 * 71);
+  assert.equal(realisedBy.has('b'), false);
+});
+
+test('an old short sell moved to another code or account is checked again', () => {
+  const bad = tr('s', '2026-11-29', 'SELL', 10, 75.5);
+  assert.match(oversellError([bad], [{ ...bad, code: 'GP', quantity: 5 }]) ?? '', /held only 0 GP/);
+  assert.match(oversellError([bad], [{ ...bad, quantity: 5, account: 'paper' }]) ?? '', /cannot sell 5/);
+  assert.equal(oversellError([bad], [{ ...bad, quantity: 5 }]), null);
+});
+
+test('an imported sell that starves a later saved sell names the imported row', () => {
+  const held = [tr('b', '2026-11-20', 'BUY', 5, 70), tr('s', '2026-11-25', 'SELL', 5, 80)];
+  const { kept, errors } = dropOversold(held, [{ date: '2026-11-22', code: 'ACMELAB', side: 'SELL' as const, quantity: 2, price: 80, commission: null, note: '' }]);
+  assert.equal(kept.length, 0);
+  assert.match(errors[0], /^Skipped SELL 2 ACMELAB on 2026-11-22: /);
+});
+
+test('tradeAmount: buys add commission, sells take it off', () => {
+  assert.equal(tradeAmount({ side: 'BUY', quantity: 10, price: 25, commission: 1 }), 251);
+  assert.equal(tradeAmount({ side: 'SELL', quantity: 10, price: 25, commission: null }), 250);
 });

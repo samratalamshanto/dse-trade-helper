@@ -6,7 +6,7 @@ import { companyDetail } from './service.ts';
 import { allCompanies } from './store.ts';
 import { appendRows, deleteRow, readRows, readSettingsRows, serialPerSheet, SheetsError, writeRow, writeSettingsRows, type TabSpec } from './sheets.ts';
 import { parsePrefs, PREFS_COLUMNS, prefsFromRows, prefsToRows, type Prefs } from './prefs.ts';
-import { dateFromFileName, fromRows, MAX_COMMISSION_PCT, TRADE_ID_RE, TradeInputError, holdingsFrom, parseOrderSummary, splitNew, toRow, type Account, type Trade, type TradeInput, validateTrade } from './trades.ts';
+import { dateFromFileName, dropOversold, fromRows, oversellError, MAX_COMMISSION_PCT, TRADE_ID_RE, TradeInputError, holdingsFrom, parseOrderSummary, splitNew, toRow, type Account, type Trade, type TradeInput, validateTrade } from './trades.ts';
 import { readFirstSheet } from './xlsx.ts';
 
 export { TradeInputError };
@@ -79,17 +79,27 @@ export const givenId = (input: unknown): string | null => {
 export const addTrade = (input: unknown) => serial(async () => {
   const value = checked(input);
   const id = givenId(input);
-  const existing = id ? (await current('all')).trades.find((t) => t.id === id) : undefined;
+  const all = (await current('all')).trades;
+  const existing = id ? all.find((t) => t.id === id) : undefined;
   if (existing) return existing;
   const trade = { ...stamp(value, 'manual'), ...(id ? { id } : {}) };
+  // A trade that brings its own id is moved from the browser as it was saved there, old short sells included.
+  if (!id) refuseOversell(all, [...all, trade]);
   await appendRows([toRow(trade)]);
   return trade;
 });
 
 async function rowOf(id: string) {
-  const found = (await current('all')).trades.find((t) => t.id === id);
+  const all = (await current('all')).trades;
+  const found = all.find((t) => t.id === id);
   if (!found) throw new SheetsError('That trade no longer exists. Reload the list.', 404);
-  return found;
+  return { ...found, all };
+}
+
+// shortcut: serial() locks one server process only; two instances (or an edit in the Sheet itself) can still race. Upgrade to a Sheet-level lock if that shows up.
+function refuseOversell(before: readonly Trade[], after: readonly Trade[]): void {
+  const error = oversellError(before, after);
+  if (error) throw new TradeInputError(error);
 }
 
 export const updateTrade = (id: string, input: unknown) => serial(async () => {
@@ -97,12 +107,15 @@ export const updateTrade = (id: string, input: unknown) => serial(async () => {
   // An edit that does not name the account keeps the trade in its own account.
   const value = checked(input && typeof input === 'object' && !('account' in input) ? { ...input, account: old.account } : input);
   const trade: Trade = { ...value, id, source: old.source, createdAt: old.createdAt };
+  refuseOversell(old.all, old.all.map((t) => (t.id === id ? trade : t)));
   await writeRow(old.row, toRow(trade));
   return trade;
 });
 
 export const deleteTrade = (id: string) => serial(async () => {
-  await deleteRow((await rowOf(id)).row, id);
+  const old = await rowOf(id);
+  refuseOversell(old.all, old.all.filter((t) => t.id !== id));
+  await deleteRow(old.row, id);
 });
 
 export interface ImportResult { date: string; added: TradeInput[]; skipped: TradeInput[]; errors: string[]; saved: boolean }
@@ -116,9 +129,11 @@ export function parseBrokerFile(data: Uint8Array, fileName: string, dateOverride
 
 export const importOrderSummary = (data: Uint8Array, fileName: string, dateOverride: string | null, save: boolean, commissionPct = '') => serial(async (): Promise<ImportResult> => {
   const { date, trades, errors } = parseBrokerFile(data, fileName, dateOverride, commissionPct);
-  const { added, skipped } = splitNew(trades, (await current()).trades);
+  const real = (await current()).trades;
+  const fresh = splitNew(trades, real);
+  const { kept: added, errors: oversold } = dropOversold(real, fresh.added);
   if (save && added.length) await appendRows(added.map((t) => toRow(stamp(t, 'broker-xlsx'))));
-  return { date, added, skipped, errors, saved: save && added.length > 0 };
+  return { date, added, skipped: fresh.skipped, errors: [...errors, ...oversold], saved: save && added.length > 0 };
 });
 
 export async function readLimits(): Promise<LimitSettings> {
