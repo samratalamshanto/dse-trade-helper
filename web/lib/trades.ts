@@ -178,19 +178,22 @@ function shortfalls(trades: readonly Trade[]): Map<string, number> {
 }
 
 // The first sell whose shortfall grew; an old short sell that keeps its code and account keeps its old shortfall.
-function newShort(before: readonly Trade[], after: readonly Trade[]): { sell: Trade; held: number } | null {
+// prefer: the trade just changed; when it is one of the new short sells, the message names it and not a later one.
+function newShort(before: readonly Trade[], after: readonly Trade[], prefer?: string): { sell: Trade; held: number } | null {
   const was = shortfalls(before);
   const old = new Map(before.map((t) => [t.id, t]));
+  const found: { sell: Trade; held: number }[] = [];
   for (const [id, n] of shortfalls(after)) {
     const sell = after.find((x) => x.id === id);
     if (!sell) continue;
     const prev = old.get(id);
     const allowed = prev && prev.code === sell.code && accountOf(prev) === accountOf(sell) ? was.get(id) ?? 0 : 0;
-    if (n > allowed) return { sell, held: sell.quantity - n };
+    if (n > allowed) found.push({ sell, held: sell.quantity - n });
   }
-  return null;
+  return found.find((f) => f.sell.id === prefer) ?? found[0] ?? null;
 }
 
+// Same "4 Jan 2026" form as fmtDate in components/format.ts; lib code (server and tests) does not import from components.
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayText = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const shortText = ({ sell, held }: { sell: Trade; held: number }) => `you held only ${held} ${sell.code} on ${dayText(sell.date)}, so you cannot sell ${sell.quantity}.`;
@@ -198,7 +201,7 @@ const shortText = ({ sell, held }: { sell: Trade; held: number }) => `you held o
 // A change (add, edit, delete) is refused when it makes any sell sell more shares than were held.
 // changed: the trade added, edited or deleted, so the message can say which trade is the problem.
 export function oversellError(before: readonly Trade[], after: readonly Trade[], changed?: { id: string; deleted?: boolean }): string | null {
-  const short = newShort(before, after);
+  const short = newShort(before, after, changed && !changed.deleted ? changed.id : undefined);
   if (!short) return null;
   if (!changed || (!changed.deleted && short.sell.id === changed.id)) return `Not saved: ${shortText(short)} Check the quantity and date, or add the missing buy first.`;
   const { sell, held } = short;
@@ -220,6 +223,11 @@ export function dropOversold<T extends TradeInput>(existing: readonly Trade[], i
     kept.push(t);
   });
   return { kept, errors };
+}
+
+// Money paid for all buys and received from all sells, commission included (Portfolio summary and My trades).
+export function boughtAndSold(trades: readonly Trade[]): { bought: number; sold: number } {
+  return trades.reduce((a, t) => (t.side === 'BUY' ? { ...a, bought: a.bought + tradeAmount(t) } : { ...a, sold: a.sold + tradeAmount(t) }), { bought: 0, sold: 0 });
 }
 
 // What a buy cost, or what a sell brought in, after commission.

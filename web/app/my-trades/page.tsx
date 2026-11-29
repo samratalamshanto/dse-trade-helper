@@ -9,7 +9,7 @@ import { dropRefusedKey, listTrades, useMode } from '@/components/portfolio-stor
 import { KeyStoppedNote, UnreadableNote } from '@/components/portfolio/MyData';
 import { signed, tone } from '@/components/portfolio/Summary';
 import { Skeleton } from '@/components/ui';
-import { holdingsFrom, tradeAmount, type Account, type Trade } from '@/lib/trades';
+import { boughtAndSold, holdingsFrom, tradeAmount, type Account, type Trade } from '@/lib/trades';
 import css from '../portfolio/trades.module.css';
 
 type SideFilter = 'ALL' | 'BUY' | 'SELL';
@@ -41,9 +41,7 @@ export default function TradesPage() {
   // Profit of each sell comes from the whole account history, so a filter never changes the average cost behind it.
   const realisedBy = useMemo(() => holdingsFrom(trades ?? []).realisedBy, [trades]);
   const shown = useMemo(() => (trades ?? []).filter((t) => (side === 'ALL' || t.side === side) && (!from || t.date >= from) && (!to || t.date <= to) && matchesText(q, t.code, t.note)), [trades, side, from, to, q]);
-  const totals = useMemo(() => shown.reduce((a, t) => (t.side === 'BUY'
-    ? { ...a, bought: a.bought + tradeAmount(t) }
-    : { ...a, sold: a.sold + tradeAmount(t), earned: a.earned + (realisedBy.get(t.id) ?? 0) }), { bought: 0, sold: 0, earned: 0 }), [shown, realisedBy]);
+  const totals = useMemo(() => ({ ...boughtAndSold(shown), earned: shown.reduce((a, t) => a + (realisedBy.get(t.id) ?? 0), 0) }), [shown, realisedBy]);
   const filtered = side !== 'ALL' || from || to || q.trim();
   const clear = () => { setSide('ALL'); setFrom(''); setTo(''); setQ(''); };
   const switchTo = (a: Account) => { if (a !== account) { setTrades(null); setError(null); setAccount(a); } };

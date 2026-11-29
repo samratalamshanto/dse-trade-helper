@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
-import { parseAmount, commissionFor, dateFromFileName, dedupeKey, dropOversold, fromRows, holdingsFrom, oversellError, tradeAmount, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
+import { parseAmount, commissionFor, dateFromFileName, dedupeKey, dropOversold, fromRows, holdingsFrom, oversellError, tradeAmount, boughtAndSold, parseOrderSummary, splitNew, toRow, TRADE_COLUMNS, validateTrade, type Trade } from '../lib/trades.ts';
 import { readFirstSheet, XlsxError } from '../lib/xlsx.ts';
 
 const HEADER = ['BO Code', 'Trade Code', 'Cat', '#Buy', '#Sell', '#Orders', 'BSentQty', 'SSentQty', 'TSentQty', 'AvgPrice', 'BAvgPrice', 'SAvgPrice', 'BExecQty', 'SExecQty', 'BRemQty', 'SRemQty', 'TExecQty', 'NExecQty', 'BExecVal', 'SExecVal', 'TExecVal', 'NExecVal'];
@@ -298,4 +298,16 @@ test('Bangla digits and commas read as numbers, for the save and the commission'
   assert.equal(parseAmount('1,000'), 1000);
   assert.equal(commissionFor('1,000', '২৫', '0.4'), '100.00');
   assert.equal(validateTrade({ date: '2026-11-20', code: 'GP', side: 'BUY', quantity: '৫', price: '২৫০', commission: '' }, '2026-11-29').ok, true);
+});
+
+test('editing a sell that also starves a later sell names the edited sell', () => {
+  const buy = tr('b', '2026-11-20', 'BUY', 10, 70);
+  const s1 = tr('s1', '2026-11-21', 'SELL', 4, 80);
+  const s2 = tr('s2', '2026-11-25', 'SELL', 6, 80);
+  const error = oversellError([buy, s1, s2], [buy, { ...s1, quantity: 12 }, s2], { id: 's1' });
+  assert.match(error ?? '', /^Not saved: you held only 10 ACMELAB on 21 Nov 2026, so you cannot sell 12\./);
+});
+
+test('boughtAndSold adds buy cost and sell proceeds after commission', () => {
+  assert.deepEqual(boughtAndSold([tr('b', '2026-11-20', 'BUY', 10, 25, { commission: 1 }), tr('s', '2026-11-21', 'SELL', 4, 30, { commission: 0.5 })]), { bought: 251, sold: 119.5 });
 });

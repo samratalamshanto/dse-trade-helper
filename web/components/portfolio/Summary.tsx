@@ -19,9 +19,10 @@ export function signed(x: number | null): string {
 
 export interface MoneyTotals { bought: number; sold: number }
 
-// dividends: cash dividends received on every company traded, sold-out ones included (null while loading or unknown).
+// dividends: cash dividends received on every company traded, sold-out ones included (null while loading).
+// noDividendData: codes whose company data could not be read; their dividends are left out and named.
 // Total result = profit on shares held now + profit from sales + dividends received; fees are already inside all three.
-export function Summary({ holdings, commissionPaid, dividends, totals, children }: { holdings: Valued[]; commissionPaid: number; dividends: number | null; totals: MoneyTotals; children?: ReactNode }) {
+export function Summary({ holdings, commissionPaid, dividends, noDividendData = [], totals, children }: { holdings: Valued[]; commissionPaid: number; dividends: number | null; noDividendData?: string[]; totals: MoneyTotals; children?: ReactNode }) {
   const { t } = useLang();
   const cost = holdings.reduce((a, h) => a + h.invested, 0);
   const value = holdings.reduce((a, h) => a + (h.value ?? h.invested), 0);
@@ -38,7 +39,8 @@ export function Summary({ holdings, commissionPaid, dividends, totals, children 
       {card('Cost of shares held', <div className={css.value}>৳{fmt(cost)}</div>)}
       {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
       {card('Profit / loss from sales', <div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div>)}
-      {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>, 'Cash dividends, sold shares included')}
+      {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>,
+        noDividendData.length ? `Not counted: no dividend data for ${noDividendData.join(', ')}` : 'Cash dividends, sold shares included')}
       {card('Total bought', <div className={css.value}>৳{fmt(totals.bought)}</div>, 'With commission')}
       {card('Total sold', <div className={css.value}>৳{fmt(totals.sold)}</div>, 'After commission')}
       {card('Broker fees paid', <div className={css.value}>৳{fmt(commissionPaid)}</div>, 'Already counted in the figures above')}

@@ -56,7 +56,7 @@ test.describe('selling needs shares you hold', () => {
     const code = page.getByRole('combobox', { name: /^Code/ });
     await expect(code.locator('option')).toHaveText(['Pick a share you hold', 'GP — 10 held']);
     await code.selectOption('GP');
-    await expect(page.locator('#held-hint')).toHaveText(/You hold 10$/);
+    await expect(page.getByText('Quantity · You hold 10')).toBeVisible();
   });
 
   test('a sell dated before the buy is refused with a message', async ({ page }) => {
@@ -206,16 +206,31 @@ test.describe('portfolio summary and holdings, from a user point of view', () =>
     await holdings.getByRole('button', { name: 'Sell GP' }).click();
     await expect(side(page)).toHaveValue('SELL');
     await expect(page.getByRole('combobox', { name: /^Code/ })).toHaveValue('GP');
-    await page.getByRole('button', { name: 'Sell all 6' }).click();
+    await page.getByLabel('Quantity').fill('৮৯');
+    await expect(page.locator('#too-many')).toHaveText('You hold only 6 GP. You cannot sell ৮৯.');
+    await page.getByRole('button', { name: 'Sell all 6 GP' }).click();
     await expect(page.getByLabel('Quantity')).toHaveValue('6');
+    await expect(page.getByRole('button', { name: 'Sell all 6 GP' })).toHaveCount(0);
   });
 
-  test('a typed code that is not on the DSE list is flagged and cannot be added', async ({ page }) => {
+  test('a typed code that is not on the DSE share list gets a warning; funds and delisted codes can still be added', async ({ page }) => {
     await page.goto('/portfolio');
     await openForm(page);
     await page.getByLabel('Code').fill('ZZZNOPE');
-    await expect(page.locator('#bad-code')).toHaveText('ZZZNOPE is not a DSE company code.');
-    await expect(page.getByRole('button', { name: 'Add trade' })).toBeDisabled();
+    await expect(page.locator('#bad-code')).toHaveText("ZZZNOPE is not on today's DSE share list. Check the code.");
+    await expect(page.getByRole('button', { name: 'Add trade' })).toBeEnabled();
+    await page.getByLabel('Code').fill('GP');
+    await expect(page.locator('#bad-code')).toHaveCount(0);
+  });
+
+  test('a company with no dividend data is left out and named; the total result still shows', async ({ page }) => {
+    await page.unroute('**/api/company/SPCL');
+    await page.route('**/api/company/SPCL', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await seed(page, TRADES);
+    await page.goto('/portfolio');
+    await expect(card(page, 'Dividends received')).toContainText('Not counted: no dividend data for SPCL');
+    await expect(card(page, 'Total result')).not.toContainText('Working out');
+    await expect(card(page, 'Total result')).toContainText('৳');
   });
 
   test('a price typed for one company does not carry over when the code changes', async ({ page }) => {
