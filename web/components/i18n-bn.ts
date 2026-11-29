@@ -1128,6 +1128,6 @@ export const BN: Record<string, string> = {
   'Not deleted: your sell of {q} {code} on {date} needs these shares; only {n} would be held then. Change or delete that sell first.': 'মোছা হয়নি: {date} তারিখের {q}টি {code} বেচার জন্য এই শেয়ার লাগবে; তখন মাত্র {n}টি থাকত। আগে সেই বেচাটি বদলান বা মুছুন।',
   'Not saved: your sell of {q} {code} on {date} needs these shares; only {n} would be held then. Change or delete that sell first.': 'রাখা হয়নি: {date} তারিখের {q}টি {code} বেচার জন্য এই শেয়ার লাগবে; তখন মাত্র {n}টি থাকত। আগে সেই বেচাটি বদলান বা মুছুন।',
   'Not saved: you held only {n} {code} on {date}, so you cannot sell {q}. Check the quantity and date, or add the missing buy first.': 'রাখা হয়নি: {date} তারিখে আপনার কাছে মাত্র {n}টি {code} ছিল, তাই {q}টি বেচা যাবে না। সংখ্যা ও তারিখ দেখুন, বা আগে কেনাটি যোগ করুন।',
-  'Not counted: no dividend data for {codes}': 'ধরা হয়নি: {codes}-এর লভ্যাংশের তথ্য নেই',
+  'Not counted, no dividend data for:': 'ধরা হয়নি, লভ্যাংশের তথ্য নেই:',
   'Quantity must be a whole number of shares, from 1 to 10,000,000.': 'সংখ্যা ১ থেকে ১,০০,০০,০০০-এর মধ্যে পূর্ণ শেয়ার হতে হবে।',
 };

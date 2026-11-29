@@ -29,8 +29,8 @@ export function Summary({ holdings, commissionPaid, dividends, noDividendData = 
   const realised = holdings.reduce((a, h) => a + h.realised, 0);
   const pl = value - cost;
   const result = dividends == null ? null : pl + realised + dividends;
-  const card = (label: string, body: ReactNode, note?: string) => (
-    <div><div className={css.label}>{t(label)}</div>{body}{note ? <div className="small muted">{t(note)}</div> : null}</div>
+  const card = (label: string, body: ReactNode, note?: ReactNode) => (
+    <div><div className={css.label}>{t(label)}</div>{body}{note ? <div className="small muted">{typeof note === 'string' ? t(note) : note}</div> : null}</div>
   );
   return (
     <div className={`panel ${css.summary}`}>
@@ -40,7 +40,7 @@ export function Summary({ holdings, commissionPaid, dividends, noDividendData = 
       {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
       {card('Profit / loss from sales', <div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div>)}
       {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>,
-        noDividendData.length ? `Not counted: no dividend data for ${noDividendData.join(', ')}` : 'Cash dividends, sold shares included')}
+        noDividendData.length ? <>{t('Not counted, no dividend data for:')} {noDividendData.join(', ')}</> : 'Cash dividends, sold shares included')}
       {card('Total bought', <div className={css.value}>৳{fmt(totals.bought)}</div>, 'With commission')}
       {card('Total sold', <div className={css.value}>৳{fmt(totals.sold)}</div>, 'After commission')}
       {card('Broker fees paid', <div className={css.value}>৳{fmt(commissionPaid)}</div>, 'Already counted in the figures above')}

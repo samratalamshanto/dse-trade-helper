@@ -51,3 +51,5 @@
 .formNote { margin: 0; padding: 8px 12px; font-size: 14px; }
 .headline { font-size: 28px; }
 .closed { margin: 10px 0 0; }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.fieldWarn { color: var(--warn); font-size: 13px; font-weight: 600; }

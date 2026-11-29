@@ -228,7 +228,7 @@ test.describe('portfolio summary and holdings, from a user point of view', () =>
     await page.route('**/api/company/SPCL', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await seed(page, TRADES);
     await page.goto('/portfolio');
-    await expect(card(page, 'Dividends received')).toContainText('Not counted: no dividend data for SPCL');
+    await expect(card(page, 'Dividends received')).toContainText('Not counted, no dividend data for: SPCL');
     await expect(card(page, 'Total result')).not.toContainText('Working out');
     await expect(card(page, 'Total result')).toContainText('৳');
   });
