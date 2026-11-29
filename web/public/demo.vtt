@@ -135,74 +135,96 @@ Holdings now shows ten G P shares, with
 the value today and the profit or loss.
 
 31
-00:02:24.809 --> 00:02:27.959
-Buy plans lists the plan we saved.
+00:02:25.240 --> 00:02:31.400
+For a sell, Code lists only
+the shares you hold.
 
 32
-00:02:27.999 --> 00:02:31.970
-It turns green at the target price.
+00:02:31.440 --> 00:02:36.600
+A sell of more than you hold is not saved.
 
 33
-00:02:32.810 --> 00:02:35.449
-Alerts watches prices for you.
+00:02:36.640 --> 00:02:40.400
+Search trades and earnings
+opens My trades.
 
 34
-00:02:35.489 --> 00:02:45.970
+00:02:40.440 --> 00:02:45.000
+We search G P and show sells only.
+
+35
+00:02:45.040 --> 00:02:49.000
+The totals follow, with what
+each sell earned.
+
+36
+00:02:49.409 --> 00:02:52.559
+Buy plans lists the plan we saved.
+
+37
+00:02:52.599 --> 00:02:56.570
+It turns green at the target price.
+
+38
+00:02:57.410 --> 00:03:00.049
+Alerts watches prices for you.
+
+39
+00:03:00.089 --> 00:03:10.570
 We add a rule: tell me when G P is
 at or below two hundred forty taka.
 
-35
-00:02:46.811 --> 00:02:52.973
+40
+00:03:11.411 --> 00:03:17.573
 The rule is checked while the
 site is open in this browser.
 
-36
-00:02:53.813 --> 00:02:57.567
+41
+00:03:18.413 --> 00:03:22.167
 Sign in with Google to keep your
 data in your own Google Sheet.
 
-37
-00:02:57.607 --> 00:03:01.973
+42
+00:03:22.207 --> 00:03:26.573
 This is the signed in view.
 
-38
-00:03:02.813 --> 00:03:06.300
+43
+00:03:27.413 --> 00:03:30.900
 Connect Telegram to get
 the alerts on your phone.
 
-39
-00:03:06.340 --> 00:03:12.973
+44
+00:03:30.940 --> 00:03:37.573
 Scan the code with your
 phone camera, then tap Start.
 
-40
-00:03:13.813 --> 00:03:23.673
+45
+00:03:38.413 --> 00:03:48.273
 The globe button switches the
 whole site to Bangla, and back.
 
-41
-00:03:24.513 --> 00:03:33.956
+46
+00:03:49.113 --> 00:03:58.556
 The menu also has warning signs, a signal
 scorecard, and plain guides for beginners.
 
-42
-00:03:34.796 --> 00:03:36.135
+47
+00:03:59.396 --> 00:04:00.735
 New here?
 
-43
-00:03:36.175 --> 00:03:42.957
+48
+00:04:00.775 --> 00:04:07.557
 The Help page has a short welcome guide.
 
-44
-00:03:43.797 --> 00:03:50.958
+49
+00:04:08.397 --> 00:04:15.558
 It also has this video, and a
 guide you can download as a PDF.
 
-45
-00:03:51.799 --> 00:03:53.207
+50
+00:04:16.399 --> 00:04:17.807
 Trade Helper.
 
-46
-00:03:53.247 --> 00:03:57.960
+51
+00:04:17.847 --> 00:04:22.560
 Learning aid, not investment advice.
-
