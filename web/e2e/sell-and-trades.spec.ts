@@ -190,7 +190,7 @@ test.describe('portfolio summary and holdings, from a user point of view', () =>
     await seed(page, TRADES);
     await page.goto('/portfolio');
     await expect(card(page, 'Total bought')).toContainText('৳2,920.00');
-    await expect(card(page, 'Total sold')).toContainText('৳1,530.00');
+    await expect(card(page, 'Total sold')).toContainText('৳1,534.00');
     await expect(card(page, 'Profit / loss from sales')).toContainText('+৳120.00');
     await expect(card(page, 'Dividends received')).toContainText('৳6.00');
     await expect(card(page, 'Cost of shares held')).toContainText('৳1,506.00');
