@@ -533,19 +533,17 @@ table.cards td { vertical-align: top; }
 .rate-meta { color: var(--muted); font-size: 13px; }
 .rate-meta a { text-underline-offset: 3px; }
 .rates-strip li.rate-next { flex-basis: 100%; padding: 6px 0 0; margin-top: 2px; border-left: 0; border-top: 1px solid var(--border); }
-.rate-unchecked { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--border); }
-.mkt-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; margin: 14px 0; }
+.rate-next .rate-meta { white-space: nowrap; }
+/* auto-fit with a 240px floor: two or three cards share one row on a laptop, one per row on a phone. */
+.mkt-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: start; margin: 14px 0; }
 .mkt-card { display: flex; flex-direction: column; gap: 12px; }
 .mkt-card p { margin: 0; }
 .mkt-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .mkt-card-head h2.h3 { margin: 0; }
-.mkt-breadth { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 10px 0; border-block: 1px solid var(--border); }
-.mkt-breadth > div { padding: 0 14px; }
-.mkt-breadth > div:first-child { padding-left: 0; }
-.mkt-breadth > div + div { border-left: 1px solid var(--border); }
-.mkt-breadth dt { font-size: 13px; color: var(--muted); }
-.mkt-breadth dd { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.mkt-sub { display: block; margin-top: 2px; }
+.mkt-card .mkt-share { font-size: 17px; font-weight: 600; line-height: 1.35; }
+.mkt-sub { display: block; margin-top: 2px; font-weight: 400; }
+.mkt-card .mkt-breadth { padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; }
+.mkt-breadth b { font-variant-numeric: tabular-nums; }
 .mkt-card .mkt-foot { padding-top: 4px; }
 .mkt-notices { list-style: none; margin: 0; padding: 0; }
 .mkt-notices li + li { border-top: 1px solid var(--border); }
@@ -558,5 +556,4 @@ table.cards td { vertical-align: top; }
   .rates-strip li { flex-basis: 100%; padding: 6px 0; }
   .rates-strip li + li { border-left: 0; border-top: 1px solid var(--border); }
   .rates-strip li.rate-next { margin-top: 0; }
-  .mkt-breadth dd { font-size: 22px; }
 }
