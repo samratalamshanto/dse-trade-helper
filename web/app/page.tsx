@@ -17,7 +17,7 @@ import { Tr } from '@/components/Tr';
 import { fmt, fmtDate, fmtDateLang, marketState, pctNum, sectorName, signed, tone } from '@/components/format';
 import { FraudPill, Icon, Info, SIGNALS, Skeleton, type FraudLevel, type IconName, type Signal } from '@/components/ui';
 import type { Dashboard } from '@/lib/service';
-import { categoryDown, type CategoryChange } from '@/lib/scorecard';
+import { byCategoryImportance, categoryDown, type CategoryChange } from '@/lib/scorecard';
 
 const SIGNAL_COLORS: Record<Signal, '--up' | '--muted' | '--warn' | '--down'> = { research: '--up', neutral: '--muted', caution: '--warn', avoid: '--down' };
 const KEYS = Object.keys(SIGNALS) as Signal[];
@@ -35,13 +35,17 @@ const Row = ({ code, children }: { code: string; children: ReactNode }) => (
   <li><Link href={'/c/' + encodeURIComponent(code)} className="mono">{code}</Link><span>{children}</span></li>
 );
 
+const CATEGORY_ROWS = 20;
+
 function CategoryChanges({ list }: { list: CategoryChange[] }) {
-  const { lang } = useLang();
+  const { t, lang } = useLang();
+  const shown = [...list].sort(byCategoryImportance).slice(0, CATEGORY_ROWS);
   return (
     <section className="today-item cat-changes" aria-labelledby="cat-changes-title">
-      <div className="today-head"><Icon name="info" /><h2 className="h3" id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></h2></div>
-      {list.length ? <ul className="today-list">{list.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b>{c.code}</b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
+      <div className="today-head"><Icon name="tag" /><b id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></b><span className="pill s-neutral mono">{list.length}</span></div>
+      {shown.length ? <ul className="today-list">{shown.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b>{c.code}</b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
         : <p className="small muted"><Tr text="No category changes in the last 10 trading days." /></p>}
+      {list.length > shown.length ? <p className="small muted">{t(`+${list.length - shown.length} more`)}</p> : null}
       <p className="small muted"><Tr text="Source: DSE category in the daily data." /></p>
     </section>
   );
@@ -191,8 +195,8 @@ export default function DashboardPage() {
         <TodayItem icon="high" title="Warning signs (outside category Z)" count={d.fraudCount} href="/warning-signs">
           {d.fraudTop.map((f) => <Row key={f.code} code={f.code}><span className="small">{f.flags.map(t).join(', ')}</span></Row>)}
         </TodayItem>
+        <CategoryChanges list={d.categoryChanges ?? []} />
       </div>
-      <CategoryChanges list={d.categoryChanges ?? []} />
 
       <TodaysPicks />
       <MarketCharts d={d} liveNow={liveNow} />

@@ -20,7 +20,10 @@ export interface DaySnapshot { date: string; dsex: number; calls: Call[] }
 export interface Grade { code: string; signal: GradedSignal; date: string; horizon: number; excess: number; right: boolean }
 export interface Group { n: number; right: number; pctRight: number | null; avgExcess: number | null }
 export interface CategoryChange { code: string; from: string; to: string; date: string }
-export const RULE_HORIZONS = [5, 20] as const;
+export const RULE_HORIZONS = [20] as const;
+export const RULE_HORIZON = RULE_HORIZONS[0];
+// A rule's share needs this many graded companies (passed + failed) before it is shown.
+export const RULE_MIN_GRADED = 30;
 const CATEGORY_RANK: Record<string, number> = { A: 0, B: 1, N: 1, Z: 2 };
 // A move toward Z (A→B, anything→Z) is down; the UI marks it amber, any other move grey.
 export const categoryDown = (c: Pick<CategoryChange, 'from' | 'to'>): boolean => (CATEGORY_RANK[c.to] ?? 1) > (CATEGORY_RANK[c.from] ?? 1);
@@ -31,15 +34,20 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function validCall(c: unknown): c is Call {
   const x = c as Call;
-  return !!x && typeof x.code === 'string' && CODE_RE.test(x.code) && SIGNALS.has(x.signal) && Number.isFinite(x.score) && typeof x.fraud === 'string' && pos(x.price)
-    && (x.category === undefined || typeof x.category === 'string') && (x.pass === undefined || (Array.isArray(x.pass) && x.pass.every((k) => typeof k === 'string')));
+  return !!x && typeof x.code === 'string' && CODE_RE.test(x.code) && SIGNALS.has(x.signal) && Number.isFinite(x.score) && typeof x.fraud === 'string' && pos(x.price);
+}
+
+// A malformed optional field is dropped; the rest of the call is kept.
+function cleanCall({ category, pass, ...rest }: Call): Call {
+  const goodPass = Array.isArray(pass) && pass.every((k) => typeof k === 'string');
+  return { ...rest, ...(typeof category === 'string' ? { category } : {}), ...(goodPass ? { pass } : {}) };
 }
 
 // A stored file is trusted only after this check; bad calls are dropped, a bad header rejects the file.
 export function validSnapshot(x: unknown): DaySnapshot | null {
   const s = x as DaySnapshot;
   if (!s || typeof s.date !== 'string' || !ISO_RE.test(s.date) || !pos(s.dsex) || !Array.isArray(s.calls)) return null;
-  return { date: s.date, dsex: s.dsex, calls: s.calls.filter(validCall) };
+  return { date: s.date, dsex: s.dsex, calls: s.calls.filter(validCall).map(cleanCall) };
 }
 
 // Sunday to Thursday, after the close (Dhaka time). Holidays are handled by the caller: it keys by the session date.
@@ -168,3 +176,13 @@ export function gradeRules(snapshots: DaySnapshot[], closes: Closes = {}) {
 }
 
 export type RuleGrade = ReturnType<typeof gradeRules>[number];
+
+// Too early until there are more than 20 days and enough graded companies at the 20-day horizon.
+export function ruleTooEarly(r: RuleGrade): boolean {
+  const g = r.byHorizon[RULE_HORIZON];
+  return r.days <= SCORECARD_MIN_DAYS || (g?.passed.n ?? 0) + (g?.failed.n ?? 0) < RULE_MIN_GRADED;
+}
+
+// Home card order: moves into Z first, then newest, then code.
+export const byCategoryImportance = (a: CategoryChange, b: CategoryChange): number =>
+  Number(b.to === 'Z') - Number(a.to === 'Z') || b.date.localeCompare(a.date) || a.code.localeCompare(b.code);

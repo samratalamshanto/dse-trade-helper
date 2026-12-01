@@ -31,11 +31,13 @@ export function readAll(): DaySnapshot[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+let changeCache: { at: number; snaps: DaySnapshot[]; changes: CategoryChange[] } | null = null;
 function save(s: DaySnapshot): string {
   fs.mkdirSync(dir(), { recursive: true });
   const file = path.join(dir(), s.date + '.json');
   fs.writeFileSync(file + '.tmp', JSON.stringify(s));
   fs.renameSync(file + '.tmp', file);
+  changeCache = null; // a new day may add a change; home and Telegram read the same list
   return file;
 }
 
@@ -66,7 +68,6 @@ export function scorecardReport() {
 }
 
 const RECENT_TRADING_DAYS = 10, COMPANY_CHANGE_DAYS = 30, DAY_MS = 86_400_000;
-let changeCache: { at: number; snaps: DaySnapshot[]; changes: CategoryChange[] } | null = null;
 // Snapshots change once a day; the dashboard and company pages reuse one read for CHECK_EVERY_MS.
 function changes() {
   if (!changeCache || Date.now() - changeCache.at > CHECK_EVERY_MS) {

@@ -6,6 +6,8 @@ import { listPlans, picksFor } from './planner-service.ts';
 import { rangeFeed, describeMatch, describeRule, rangeLooksWrong, rangeStats, type Owned, type RangeRow, type RangeRule } from './range.ts';
 import type { CompanyRow } from './service.ts';
 import { evaluateRules, type AlertRule } from './alerts.ts';
+import { monthCategoryChanges } from './scorecard-store.ts';
+import type { CategoryChange } from './scorecard.ts';
 
 export const RANGE_DIGEST_MAX = 10;
 import { listCompanies, companyDetail } from './service.ts';
@@ -68,6 +70,8 @@ export interface NotifyInput {
   dataTime?: string | null;
   dataError?: boolean;
   low52Enabled?: boolean;
+  // Category moves from the daily snapshots (newest first); they give an alert the date of the change.
+  categoryChanges?: readonly CategoryChange[];
 }
 export interface Alert { key: string; text: string; code?: string }
 export interface NotifyState {
@@ -209,7 +213,10 @@ const categoryKey = (code: string, from: string, to: string, date: string) => `c
 function categoryMoves(input: NotifyInput, prev: Record<string, string>) {
   const scope = scopeOf(input);
   return (input.companies ?? []).filter((c) => scope.has(c.code) && c.category && prev[c.code] && prev[c.code] !== c.category)
-    .map((c) => ({ code: c.code, from: prev[c.code], to: c.category, key: categoryKey(c.code, prev[c.code], c.category, input.clock.date) }));
+    .map((c) => {
+      const date = input.categoryChanges?.find((x) => x.code === c.code && x.to === c.category)?.date ?? input.clock.date;
+      return { code: c.code, from: prev[c.code], to: c.category, date, key: categoryKey(c.code, prev[c.code], c.category, date) };
+    });
 }
 
 export function alertsFor(input: NotifyInput, prevActions: Record<string, string>, prevLow52: Record<string, number> = {}, prevCategories: Record<string, string> = {}): Alert[] {
@@ -276,7 +283,7 @@ export function alertsFor(input: NotifyInput, prevActions: Record<string, string
     }
   }
   for (const m of categoryMoves(input, prevCategories)) {
-    out.push({ key: m.key, text: `🏷️ <b>${escapeHtml(m.code)}</b>: category changed ${escapeHtml(m.from)} → ${escapeHtml(m.to)} (DSE data, ${fmtDate(clock.date)}).\nOpen: ${SITE}/c/${encodeURIComponent(m.code)}` });
+    out.push({ key: m.key, text: `🏷️ <b>${escapeHtml(m.code)}</b>: category changed ${escapeHtml(m.from)} → ${escapeHtml(m.to)} (DSE data, ${fmtDate(m.date)}).\nOpen: ${SITE}/c/${encodeURIComponent(m.code)}` });
   }
   if (!isStale && input.low52Enabled !== false) {
     const bands = low52Bands(input);
@@ -437,6 +444,13 @@ function pickReason(p: { position52: number | null; vsSma20Pct: number | null })
   return 'below its 20-day average';
 }
 
+function snapshotCategoryChanges(): CategoryChange[] {
+  try { return monthCategoryChanges(); } catch (e) {
+    console.warn('notify: category snapshots unreadable; alerts use today as the date', e);
+    return [];
+  }
+}
+
 async function gather(clock: Clock, budget: number | null | undefined): Promise<NotifyInput> {
   let livePriceError = false, sessionError = false, companyError = false;
   const [trades, plans, live, session, companyResult, prefs] = await Promise.all([
@@ -477,6 +491,7 @@ async function gather(clock: Clock, budget: number | null | undefined): Promise<
     dataTime: session?.dataTime ?? null,
     dataError,
     low52Enabled: prefs?.low52Alerts !== false,
+    categoryChanges: snapshotCategoryChanges(),
   };
 }
 

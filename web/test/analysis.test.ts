@@ -4,6 +4,7 @@ import { analyze, sectorMedians, median, fiveYearSummary, pricePosition, metrics
 import { cagr, trendSeries } from '../lib/financial-trends.ts';
 import { real } from './real-companies.ts';
 import { extractJson } from '../lib/extract.ts';
+import { CHECK_KEYS, CHECK_LABELS } from '../lib/check-keys.ts';
 import type { Company, DividendStatus } from '../lib/types.ts';
 
 const NOW = new Date('2026-11-19');
@@ -38,6 +39,12 @@ test('a steady, cheap, profitable company is worth researching with no fraud fla
   assert.strictEqual(a.fraud.level, 'clean');
   assert.ok(a.quality);
   assert.ok(a.history.some((h) => h.includes('cheaper than its own history')));
+});
+
+test('every check has its stable key, all 8 in the fixed order, with labels unchanged', () => {
+  const checks = analyze(company(), 15, NOW).checks;
+  assert.deepStrictEqual(checks.map((c) => c.key), CHECK_KEYS);
+  assert.deepStrictEqual(checks.map((c) => c.label), CHECK_KEYS.map((k) => CHECK_LABELS[k]));
 });
 
 test('category Z is high fraud risk and avoid, with the score capped at 30', () => {

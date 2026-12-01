@@ -808,6 +808,14 @@ test('category change: first run stores without sending; a change of a watched o
   assert.deepEqual(decide(moved, s2).due.filter((a) => a.key.startsWith('cat:')), []);
 });
 
+test('category change: the alert carries the snapshot date of the change, not the run date', () => {
+  const input = base({ watchlist: ['XYZ'], companies: [{ code: 'XYZ', category: 'Z' }] as never, categoryChanges: [{ code: 'XYZ', from: 'B', to: 'Z', date: '2026-11-18' }] });
+  const due = decide(input, { ...emptyState(), categories: { XYZ: 'B' } }).due.filter((a) => a.key.startsWith('cat:'));
+  assert.equal(due.length, 1);
+  assert.match(due[0].text, /category changed B → Z \(DSE data, 18 Nov 2026\)/);
+  assert.equal(nextState({ ...emptyState(), categories: { XYZ: 'B' } }, input, [due[0].key], [], '2026-11-19T04:00:00.000Z').categories?.XYZ, 'Z');
+});
+
 test('category change: no company list keeps the stored categories', () => {
   const s = nextState({ ...emptyState(), categories: { XYZ: 'B' } }, base({ watchlist: ['XYZ'] }), [], [], '2026-11-19T04:00:00.000Z');
   assert.deepEqual(s.categories, { XYZ: 'B' });

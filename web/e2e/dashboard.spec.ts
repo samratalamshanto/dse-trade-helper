@@ -14,12 +14,17 @@ test.describe('dashboard', () => {
   test('category changes card lists each move with a company link, or one muted line when there are none', async ({ page }) => {
     const card = page.locator('section[aria-labelledby="cat-changes-title"]');
     await expect(card).toContainText(/Source: DSE category in the daily data\./);
-    for (const changes of [[{ code: 'GP', from: 'B', to: 'Z', date: '2026-12-01' }], []]) {
+    const many = Array.from({ length: 22 }, (_, i) => ({ code: `C${String(i).padStart(2, '0')}`, from: 'A', to: 'B', date: '2026-11-30' }));
+    for (const changes of [[...many, { code: 'GP', from: 'B', to: 'Z', date: '2026-11-20' }], []]) {
       await page.route('**/api/dashboard', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, json: { ...await res.json(), categoryChanges: changes } }); });
       await page.goto('/');
       if (changes.length) {
         await expect(card.getByRole('link', { name: 'GP' })).toHaveAttribute('href', '/c/GP');
-        await expect(card.locator('li')).toContainText(/B → Z.*1 Dec 2026/);
+        // Moves into Z come first; the list stops at 20 rows and counts the rest.
+        await expect(card.locator('li').first()).toContainText(/GP\s*B → Z.*20 Nov 2026/);
+        await expect(card.locator('li')).toHaveCount(20);
+        await expect(card).toContainText('+3 more');
+        await expect(card.locator('.today-head .pill')).toHaveText('23');
       } else await expect(card).toContainText('No category changes in the last 10 trading days.');
       await page.unroute('**/api/dashboard');
     }
