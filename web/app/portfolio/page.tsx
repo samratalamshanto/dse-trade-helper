@@ -27,6 +27,7 @@ import { IncomeSection } from '@/components/portfolio/IncomeSection';
 import { WhatIfCalc } from '@/components/portfolio/WhatIfCalc';
 import css from './trades.module.css';
 import { RangeCell } from '@/components/PositionBar';
+import { CategoryChangePill } from '@/components/CategoryChange';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Dividends { upcoming: CalendarRow[]; recent: CalendarRow[]; expected: CalendarRow[]; session: MarketSession | null }
@@ -277,7 +278,7 @@ export default function PortfolioPage() {
             const co = companies.find((x) => x.code === h.code);
             return (
               <Fragment key={h.code}>
-                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
+                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link> <CategoryChangePill code={h.code} /> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
                   <td className="n" data-label={tr('Price now')}>{h.price == null ? '—' : `৳${fmt(h.price)}`}</td><td className="n" data-label={tr('Value')}>{h.value == null ? '—' : `৳${fmt(h.value)}`}</td><td className={`n ${tone(h.unrealised)}`} data-label={tr('Profit / loss')}>{signed(h.unrealised)}</td>
                   <td data-label={tr('52-wk')}><RangeCell price={h.price} low={co?.weekLow52 ?? null} high={co?.weekHigh52 ?? null} /></td>
                   <td className={css.check}>{co ? <><SignalPill signal={co.signal as Signal} href={'/c/' + encodeURIComponent(h.code)} missed={co.missed} /> </> : null}{h.check || h.shares > 0 ? (

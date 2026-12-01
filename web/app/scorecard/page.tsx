@@ -6,9 +6,11 @@ import { useLang } from '@/components/i18n';
 import { useApi } from '@/components/AppProvider';
 import { Skeleton } from '@/components/ui';
 import { fmt, fmtDateLang, signed, tone } from '@/components/format';
-import { GRADED_SIGNALS, HORIZONS, scorecardTooEarly, weakestGroup, type Grade, type Scorecard } from '@/lib/scorecard';
+import { GRADED_SIGNALS, HORIZONS, SCORECARD_MIN_DAYS, scorecardTooEarly, weakestGroup, type Grade, type Group, type RuleGrade, type Scorecard } from '@/lib/scorecard';
+import { CHECK_LABELS } from '@/lib/analysis';
 
-type Report = Scorecard & { note: string; session?: null };
+type Report = Scorecard & { note: string; rules?: RuleGrade[]; session?: null };
+const RULE_HORIZON = 20;
 
 // Below this many graded calls a percentage moves a lot with each new call.
 const SMALL_SAMPLE = 30;
@@ -31,6 +33,32 @@ function CallList({ title, list }: { title: string; list: Grade[] }) {
           <span className="small muted">{t(g.right ? '✓ right' : '✗ wrong')}</span>
         </li>))}</ul> : <p className="muted small"><Tr text="None yet." /></p>}
     </div>
+  );
+}
+
+function RuleTable({ rules }: { rules: RuleGrade[] }) {
+  const { t } = useLang();
+  const cell = (g: Group) => (g.pctRight == null ? '—' : `${t(`${g.right} of ${g.n}`)} (${fmt(g.pctRight, 0)}%)`);
+  return (
+    <section className="panel table-wrap" style={{ marginTop: 14 }} aria-labelledby="sc-rules">
+      <h2 id="sc-rules" style={{ marginTop: 0 }}><Tr text="How each rule did" /></h2>
+      <table>
+        <thead><tr><th><Tr text="Rule" /></th><th className="n"><Tr text="Passed: beat DSEX after 20 days" /></th><th className="n"><Tr text="Failed: beat DSEX after 20 days" /></th><th className="n"><Tr text="Days of data" /></th></tr></thead>
+        <tbody>{rules.map((r) => {
+          const g = r.byHorizon[RULE_HORIZON];
+          const early = scorecardTooEarly(r.days);
+          return (
+            <tr key={r.key}>
+              <td>{t(CHECK_LABELS[r.key])}</td>
+              {early ? <td colSpan={2} className="muted small">{t(`Not enough data yet — ${r.days} of ${SCORECARD_MIN_DAYS} trading days`)}</td>
+                : <><td className="n mono">{cell(g.passed)}</td><td className="n mono">{cell(g.failed)}</td></>}
+              <td className="n mono">{r.days}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <p className="small muted"><Tr text="Past results of automatic rules. Not a forecast and not advice." /></p>
+    </section>
   );
 }
 
@@ -107,6 +135,7 @@ export default function ScorecardPage() {
           ) : null}
         </>
       )}
+      {d.rules ? <RuleTable rules={d.rules} /> : null}
     </>
   );
 }

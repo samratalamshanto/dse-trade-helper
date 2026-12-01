@@ -132,6 +132,8 @@ export interface FraudFlag {
 
 export interface Check {
   ok: boolean;
+  // Stable short id (catA, profit, …); the label is display text.
+  key: string;
   label: string;
   detail: string;
   why: string;

@@ -81,6 +81,8 @@ export interface NotifyState {
   // Per-user alerts: when the user was told their Google sign-in ended.
   signInAsked?: string;
   low52?: Record<string, number>;
+  // Last DSE category seen per watchlist/owned code; a different one sends one alert.
+  categories?: Record<string, string>;
 }
 
 // Every alert ends with this line, as the site does.
@@ -200,7 +202,17 @@ function buildLow52Text(title: string, blocks: string[], totalMovers: number, ma
   return result;
 }
 
-export function alertsFor(input: NotifyInput, prevActions: Record<string, string>, prevLow52: Record<string, number> = {}): Alert[] {
+const scopeOf = (input: Pick<NotifyInput, 'watchlist' | 'owned'>) => new Set([...input.watchlist, ...input.owned.filter((o) => o.shares > 0).map((o) => o.code)]);
+const categoryKey = (code: string, from: string, to: string, date: string) => `cat:${code}:${from}>${to}:${date}`;
+
+// Watchlist/owned codes whose category differs from the stored one; a code with no stored category is new, not a change.
+function categoryMoves(input: NotifyInput, prev: Record<string, string>) {
+  const scope = scopeOf(input);
+  return (input.companies ?? []).filter((c) => scope.has(c.code) && c.category && prev[c.code] && prev[c.code] !== c.category)
+    .map((c) => ({ code: c.code, from: prev[c.code], to: c.category, key: categoryKey(c.code, prev[c.code], c.category, input.clock.date) }));
+}
+
+export function alertsFor(input: NotifyInput, prevActions: Record<string, string>, prevLow52: Record<string, number> = {}, prevCategories: Record<string, string> = {}): Alert[] {
   const { clock } = input;
   const out: Alert[] = [];
   // null = session fetch failed: stale on trading days (unknown freshness). undefined = not set by test: not stale.
@@ -263,6 +275,9 @@ export function alertsFor(input: NotifyInput, prevActions: Record<string, string
       out.push({ key: `range:${rule.id}:${clock.date}`, text: [`📊 <b>Your 52-week rule</b>`, escapeHtml(describeRule(rule)), ...lines].join('\n') });
     }
   }
+  for (const m of categoryMoves(input, prevCategories)) {
+    out.push({ key: m.key, text: `🏷️ <b>${escapeHtml(m.code)}</b>: category changed ${escapeHtml(m.from)} → ${escapeHtml(m.to)} (DSE data, ${fmtDate(clock.date)}).\nOpen: ${SITE}/c/${encodeURIComponent(m.code)}` });
+  }
   if (!isStale && input.low52Enabled !== false) {
     const bands = low52Bands(input);
     const companyMap = new Map((input.companies ?? []).map((c) => [c.code, c]));
@@ -320,7 +335,7 @@ export function summaryText(input: NotifyInput): string {
 
 // Everything due and not yet sent; quiet hours hold everything back (nothing here is urgent enough to wake the owner).
 export function decide(input: NotifyInput, state: NotifyState): { due: Alert[]; held: Alert[] } {
-  const all = alertsFor(input, state.actions, state.low52 ?? {});
+  const all = alertsFor(input, state.actions, state.low52 ?? {}, state.categories ?? {});
   if (summaryDue(input.clock)) all.push({ key: `summary:${input.clock.date}`, text: summaryText(input) });
   const fresh = all.filter((a) => !state.sent[a.key]);
   return isQuiet(input.clock) ? { due: [], held: fresh } : { due: fresh, held: [] };
@@ -362,7 +377,15 @@ export function nextState(state: NotifyState, input: NotifyInput, sentKeys: stri
       }
     }
   }
-  return { ...state, sent, actions, low52, lastRun: nowIso, lastSent: sentKeys.length ? nowIso : state.lastSent, pending: unsent.length };
+  // A change is stored once its alert went out, so an unsent one retries; no company list keeps the old values.
+  const prevCats = state.categories ?? {};
+  const unsentCat = new Set(categoryMoves(input, prevCats).filter((m) => !sentKeys.includes(m.key)).map((m) => m.code));
+  const rows = new Map((input.companies ?? []).map((c) => [c.code, c.category]));
+  const categories = input.companies ? Object.fromEntries([...scopeOf(input)].flatMap((code) => {
+    const now = unsentCat.has(code) ? prevCats[code] : rows.get(code) || prevCats[code];
+    return now ? [[code, now]] : [];
+  })) : prevCats;
+  return { ...state, sent, actions, low52, categories, lastRun: nowIso, lastSent: sentKeys.length ? nowIso : state.lastSent, pending: unsent.length };
 }
 
 export function readState(file = STATE_FILE()): NotifyState {
