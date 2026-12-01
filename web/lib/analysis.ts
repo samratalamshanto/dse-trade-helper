@@ -1,5 +1,6 @@
 import { directorActivity, isEmptyDeclaration } from './announcements.ts';
 import { flagCountText } from './glossary.ts';
+import { CHECK_LABELS, SPONSOR_MIN_PCT, type CheckKey } from './check-keys.ts';
 import { DHAKA_OFFSET_MS, dhakaToday } from './dhaka.ts';
 import { bonusFactor, pbAtYearEnd, payoutPct, roePct, trendChange } from './financial-trends.ts';
 import { lastYearOf, oneYearChange, traded } from './price-history.ts';
@@ -9,7 +10,6 @@ export { dividendStatus } from './announcements.ts';
 
 const LIQUID_DAILY_VALUE_BDT = 1_000_000;
 const toDhaka = (d: Date): Date => new Date(d.getTime() + DHAKA_OFFSET_MS);
-const SPONSOR_MIN_PCT = 30;
 const SMALL_PAID_UP_BDT = 300_000_000;
 const TRADING_DAYS_MONTH = 22;
 const TRADING_DAYS_QUARTER = 63;
@@ -238,13 +238,6 @@ function fraudFlags(c: Company, m: Metrics, now: Date): { level: 'clean' | 'susp
   return { level, flags };
 }
 
-// The 8 quality checks: a stable key for stored data, and the label people read.
-export const CHECK_LABELS = {
-  catA: 'Category A', profit: 'Profit every year (5 years)', growth: 'Earnings growing', dividend: 'Dividend in 3+ of last 5 years',
-  sponsor: `Sponsors hold ${SPONSOR_MIN_PCT}%+`, notStretched: 'Price not stretched', liquid: 'Easy to buy and sell', clean: 'No warning signs',
-} as const;
-export type CheckKey = keyof typeof CHECK_LABELS;
-export const CHECK_KEYS = Object.keys(CHECK_LABELS) as CheckKey[];
 const rule = (key: CheckKey) => ({ key, label: CHECK_LABELS[key] });
 
 function qualityChecks(c: Company, m: Metrics, zone: PricePosition['zone']): Check[] {

@@ -1,5 +1,5 @@
 import { CODE_RE, DHAKA_OFFSET_MS } from './dhaka.ts';
-import { CHECK_KEYS, type CheckKey } from './analysis.ts';
+import { CHECK_KEYS, type CheckKey } from './check-keys.ts';
 
 // Pure scorecard logic: what the app said on each trading day, graded later against the DSEX index.
 export const HORIZONS = [1, 5, 20] as const;
@@ -21,6 +21,9 @@ export interface Grade { code: string; signal: GradedSignal; date: string; horiz
 export interface Group { n: number; right: number; pctRight: number | null; avgExcess: number | null }
 export interface CategoryChange { code: string; from: string; to: string; date: string }
 export const RULE_HORIZONS = [5, 20] as const;
+const CATEGORY_RANK: Record<string, number> = { A: 0, B: 1, N: 1, Z: 2 };
+// A move toward Z (A→B, anything→Z) is down; the UI marks it amber, any other move grey.
+export const categoryDown = (c: Pick<CategoryChange, 'from' | 'to'>): boolean => (CATEGORY_RANK[c.to] ?? 1) > (CATEGORY_RANK[c.from] ?? 1);
 type Closes = Record<string, { date: string; price: number }[] | undefined>;
 
 const pos = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;

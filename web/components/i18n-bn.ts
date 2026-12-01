@@ -1132,9 +1132,9 @@ export const BN: Record<string, string> = {
   'Quantity must be a whole number of shares, from 1 to 10,000,000.': 'সংখ্যা ১ থেকে ১,০০,০০,০০০-এর মধ্যে পূর্ণ শেয়ার হতে হবে।',
 
   // Category changes and rule grading
-  'Category changes': 'ক্যাটাগরি পরিবর্তন', 'No category changes in the last 10 trading days.': 'গত ১০ লেনদেন দিবসে কোনো ক্যাটাগরি পরিবর্তন হয়নি।',
-  'Source: DSE category in the daily data.': 'সূত্র: দৈনিক তথ্যে DSE-এর ক্যাটাগরি।', 'Category changed {a} → {b} on {date}.': 'ক্যাটাগরি বদলেছে {a} → {b}, {date}।',
-  'How each rule did': 'প্রতিটি নিয়মের ফল', 'Rule': 'নিয়ম', 'Days of data': 'তথ্যের দিন',
+  'Category changes (last 10 trading days)': 'ক্যাটাগরি পরিবর্তন (গত ১০ লেনদেন দিবস)', 'No category changes in the last 10 trading days.': 'গত ১০ লেনদেন দিবসে কোনো ক্যাটাগরি পরিবর্তন হয়নি।',
+  'Source: DSE category in the daily data.': 'সূত্র: দৈনিক তথ্যে DSE-এর ক্যাটাগরি।', 'Category {a} → {b} on {date}': 'ক্যাটাগরি {a} → {b}, {date}',
+  'How each rule did': 'প্রতিটি নিয়মের ফল', 'Rule': 'নিয়ম', 'Days of data': 'তথ্যের দিন', 'Result': 'ফল',
   'Passed: beat DSEX after 20 days': 'উত্তীর্ণ: ২০ লেনদেন দিবস পরে DSEX-এর চেয়ে বেশি', 'Failed: beat DSEX after 20 days': 'অনুত্তীর্ণ: ২০ লেনদেন দিবস পরে DSEX-এর চেয়ে বেশি',
   'Not enough data yet — {n} of {m} trading days': 'এখনো যথেষ্ট তথ্য নেই — {m} লেনদেন দিবসের মধ্যে {n}',
   'Past results of automatic rules. Not a forecast and not advice.': 'স্বয়ংক্রিয় নিয়মের অতীত ফল। পূর্বাভাস নয়, পরামর্শও নয়।',

@@ -17,7 +17,7 @@ import { Tr } from '@/components/Tr';
 import { fmt, fmtDate, fmtDateLang, marketState, pctNum, sectorName, signed, tone } from '@/components/format';
 import { FraudPill, Icon, Info, SIGNALS, Skeleton, type FraudLevel, type IconName, type Signal } from '@/components/ui';
 import type { Dashboard } from '@/lib/service';
-import type { CategoryChange } from '@/lib/scorecard';
+import { categoryDown, type CategoryChange } from '@/lib/scorecard';
 
 const SIGNAL_COLORS: Record<Signal, '--up' | '--muted' | '--warn' | '--down'> = { research: '--up', neutral: '--muted', caution: '--warn', avoid: '--down' };
 const KEYS = Object.keys(SIGNALS) as Signal[];
@@ -38,9 +38,9 @@ const Row = ({ code, children }: { code: string; children: ReactNode }) => (
 function CategoryChanges({ list }: { list: CategoryChange[] }) {
   const { lang } = useLang();
   return (
-    <section className="today-item" style={{ marginTop: 14 }} aria-labelledby="cat-changes-title">
-      <div className="today-head"><Icon name="info" /><h2 className="h3" style={{ margin: 0 }} id="cat-changes-title"><Tr text="Category changes" /></h2></div>
-      {list.length ? <ul className="today-list">{list.map((c) => <Row key={c.code + c.date} code={c.code}><span className="mono">{c.from} → {c.to}</span> · {fmtDateLang(c.date, lang)}</Row>)}</ul>
+    <section className="today-item cat-changes" aria-labelledby="cat-changes-title">
+      <div className="today-head"><Icon name="info" /><h2 className="h3" id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></h2></div>
+      {list.length ? <ul className="today-list">{list.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b>{c.code}</b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
         : <p className="small muted"><Tr text="No category changes in the last 10 trading days." /></p>}
       <p className="small muted"><Tr text="Source: DSE category in the daily data." /></p>
     </section>

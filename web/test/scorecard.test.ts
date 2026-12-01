@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categoryChanges, gradeAll, gradeRules, isRight, scorecard, scorecardTooEarly, snapshotDue, validSnapshot, weakestGroup, type DaySnapshot } from '../lib/scorecard.ts';
+import { categoryChanges, categoryDown, gradeAll, gradeRules, isRight, scorecard, scorecardTooEarly, snapshotDue, validSnapshot, weakestGroup, type DaySnapshot } from '../lib/scorecard.ts';
 
 const call = (code: string, signal: string, price: number) => ({ code, signal, score: 50, fraud: 'clean', price });
 const day = (date: string, dsex: number, calls: ReturnType<typeof call>[]): DaySnapshot => ({ date, dsex, calls });
@@ -148,6 +148,11 @@ test('category changes: old files without a category, first appearance and no ch
     { code: 'AAA', from: 'A', to: 'Z', date: '2026-11-19' },
     { code: 'BBB', from: 'Z', to: 'B', date: '2026-11-20' },
   ]);
+});
+
+test('a move toward Z is down (amber); a move away from Z or between B and N is not', () => {
+  assert.deepEqual([['A', 'B'], ['B', 'Z'], ['N', 'Z'], ['A', 'Z']].map(([from, to]) => categoryDown({ from, to })), [true, true, true, true]);
+  assert.deepEqual([['B', 'A'], ['Z', 'B'], ['N', 'A'], ['B', 'N']].map(([from, to]) => categoryDown({ from, to })), [false, false, false, false]);
 });
 
 test('validSnapshot keeps old calls and accepts category and pass, but drops a call with a malformed pass', () => {

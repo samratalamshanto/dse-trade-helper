@@ -522,3 +522,10 @@ table.cards td { vertical-align: top; }
 .col-filter-row input[type="number"] { width: 8em; }
 .col-filters .chip.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
 .range-filters-toggle { margin: 0 0 8px; }
+/* Category changes and rule grading */
+.cat-change { margin-top: 6px; }
+.cat-changes { margin-top: 14px; }
+.cat-changes h2 { margin: 0; }
+.cat-changes .today-list li { align-items: center; }
+.cat-change .pill { white-space: normal; }
+@media (max-width: 640px) { table.cards td.rule-wide { grid-column: 1 / -1; } }

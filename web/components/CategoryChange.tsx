@@ -3,7 +3,7 @@
 import { useApi } from '@/components/AppProvider';
 import { useLang } from '@/components/i18n';
 import { fmtDate } from '@/components/format';
-import type { CategoryChange } from '@/lib/scorecard';
+import { categoryDown, type CategoryChange } from '@/lib/scorecard';
 
 // One shared source for the per-stock category line: moves in the last 30 days, newest first.
 function useCategoryChange(code: string): CategoryChange | null {
@@ -11,12 +11,13 @@ function useCategoryChange(code: string): CategoryChange | null {
   return data?.changes.find((c) => c.code === code) ?? null;
 }
 
-const sentence = (c: CategoryChange) => `Category changed ${c.from} → ${c.to} on ${fmtDate(c.date)}.`;
+const sentence = (c: CategoryChange) => `Category ${c.from} → ${c.to} on ${fmtDate(c.date)}`;
+const pillClass = (c: CategoryChange) => `pill ${categoryDown(c) ? 's-caution' : 's-neutral'}`;
 
 export function CategoryChangeLine({ code }: { code: string }) {
   const { t } = useLang();
   const c = useCategoryChange(code);
-  return c ? <div className={`small ${c.to === 'Z' ? 't-bad' : ''}`}>{t(sentence(c))}</div> : null;
+  return c ? <div className="cat-change"><span className={pillClass(c)}>{t(sentence(c))}</span></div> : null;
 }
 
 export function CategoryChangePill({ code }: { code: string }) {
@@ -24,5 +25,5 @@ export function CategoryChangePill({ code }: { code: string }) {
   const c = useCategoryChange(code);
   if (!c) return null;
   const day = new Date(c.date + 'T00:00:00Z').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return <span className={`pill ${c.to === 'Z' ? 's-avoid' : 's-neutral'} mono`} title={t(sentence(c))}>{c.from} → {c.to} · {day}</span>;
+  return <span className={pillClass(c)} title={t(sentence(c))}><span className="sr-only">{t('Category')} </span>{c.from} → {c.to} · {day}</span>;
 }
