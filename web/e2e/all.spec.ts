@@ -34,12 +34,14 @@ test.describe('/all', () => {
   });
 
   test('signal filter narrows the list', async ({ page }, info) => {
-    const all = await rows(page).count();
+    // The table shows one page, so compare the "Showing N companies" totals.
+    const shownCount = async () => Number(/Showing (\d+) companies/.exec(await page.getByText(/Showing \d+ companies/).innerText())?.[1]);
+    const all = await shownCount();
     if (info.project.name === 'phone') await page.getByRole('button', { name: /^Filters/ }).click();
     await page.getByLabel('Signal', { exact: true }).selectOption('research');
     await expect(page).toHaveURL(/signal=research/);
-    await expect(page.getByText(/Showing \d+ companies/)).toBeVisible();
-    const n = await rows(page).count();
+    await expect(page.getByText(/Showing \d+ companies/)).not.toHaveText(`Showing ${all} companies`);
+    const n = await shownCount();
     expect(n).toBeLessThan(all);
     if (n > 0 && !(await page.getByText('No company matches these filters.').count())) {
       for (const t of await rows(page).locator('td[data-label="Signal"]').allInnerTexts()) expect(t).toMatch(/Passes the checks/i);
@@ -123,6 +125,41 @@ test.describe('/all', () => {
     expect(text.split('\n')[0]).toBe('code,name,sector,category,signal,score,fraud,price,pe,dividend_yield_pct,traded_per_day_bdt,change_1y_pct,record_date,old_data');
     expect(text.split('\n').length).toBeGreaterThan(10);
   });
+});
+
+test('/all pages the list: next page, ?page=2, a filter goes back to page 1, rows per page', async ({ page }, info) => {
+  await page.goto('/all');
+  await expect(rows(page).first()).toContainText('৳');
+  const pager = page.getByRole('navigation', { name: 'Pages' });
+  const range = pager.locator('[aria-live]');
+  await expect(rows(page)).toHaveCount(25);
+  await expect(range).toHaveText(/^Showing 1–25 of \d+$/);
+  await expect(pager.getByRole('button', { name: /Previous/ })).toBeDisabled();
+  const firstCode = await rows(page).first().locator('td b').first().innerText();
+  await pager.getByRole('button', { name: /Next/ }).click();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(range).toHaveText(/^Showing 26–50 of \d+$/);
+  await expect(rows(page).first().locator('td b').first()).not.toHaveText(firstCode);
+  if (info.project.name === 'phone') await expect(pager.getByText(/^Page 2 of \d+$/)).toBeVisible();
+  else await expect(pager.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
+  // A filter change starts again at page 1.
+  if (info.project.name === 'phone') await page.getByRole('button', { name: /^Filters/ }).click();
+  await page.getByLabel('Category', { exact: true }).selectOption('A');
+  await expect(page).toHaveURL(/cat=A/);
+  await expect(page).not.toHaveURL(/page=/);
+  // Junk and out-of-range pages clamp.
+  await page.goto('/all?page=999');
+  await expect(range).toHaveText(/^Showing \d+–(\d+) of \1$/);
+  await expect(pager.getByRole('button', { name: /Next/ })).toBeDisabled();
+  await page.goto('/all?page=abc');
+  await expect(range).toHaveText(/^Showing 1–25 of/);
+  // Rows per page: 50, kept after a reload.
+  await pager.getByLabel('Rows per page').selectOption('50');
+  await expect(rows(page)).toHaveCount(50);
+  await expect(range).toHaveText(/^Showing 1–50 of/);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(50);
+  await expect(pager.getByLabel('Rows per page')).toHaveValue('50');
 });
 
 test('/all asks for /api/companies once on load', async ({ page }) => {

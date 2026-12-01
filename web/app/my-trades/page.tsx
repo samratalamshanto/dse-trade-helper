@@ -9,6 +9,7 @@ import { dropRefusedKey, listTrades, useMode } from '@/components/portfolio-stor
 import { KeyStoppedNote, UnreadableNote } from '@/components/portfolio/MyData';
 import { signed, tone } from '@/components/portfolio/Summary';
 import { Skeleton } from '@/components/ui';
+import { Paged } from '@/components/Pager';
 import { boughtAndSold, holdingsFrom, tradeAmount, type Account, type Trade } from '@/lib/trades';
 import css from '../portfolio/trades.module.css';
 
@@ -85,24 +86,26 @@ export default function TradesPage() {
           <p className="small muted">{tr('Earned = sell amount after commission minus the average cost of the shares sold. Dividends are not included.')}</p>
         </div>
       ) : null}
-      {trades ? <div className={`panel table-wrap ${css.section}`}><TradeTable trades={trades} shown={shown} realisedBy={realisedBy} onClear={clear} /></div> : null}
+      {trades ? <div className={`panel ${css.section}`}><TradeTable trades={trades} shown={shown} realisedBy={realisedBy} onClear={clear} resetKey={[account, side, from, to, q].join('|')} /></div> : null}
     </>
   );
 }
 
-function TradeTable({ trades, shown, realisedBy, onClear }: { trades: Trade[]; shown: Trade[]; realisedBy: Map<string, number>; onClear: () => void }) {
+function TradeTable({ trades, shown, realisedBy, onClear, resetKey }: { trades: Trade[]; shown: Trade[]; realisedBy: Map<string, number>; onClear: () => void; resetKey: string }) {
   const { t: tr, lang } = useLang();
   if (!trades.length) return <p className="muted">{tr('No trades yet.')} <Link className="btn" href="/portfolio">{tr('Add a trade on Portfolio')}</Link></p>;
-  if (!shown.length) return <p className="muted">{tr('No trades match these filters.')} <button type="button" className="btn" onClick={onClear}>{tr('Clear filters')}</button></p>;
   return (
-    <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th className="n">{tr('Earned')}</th><th>{tr('Note')}</th></tr></thead>
-      <tbody>{shown.map((t) => {
+    <Paged rows={shown} resetKey={resetKey}>{(pageRows) => !pageRows.length
+      // Kept inside Paged so the pager stays mounted and still sees the filter change that empties the list.
+      ? <p className="muted">{tr('No trades match these filters.')} <button type="button" className="btn" onClick={onClear}>{tr('Clear filters')}</button></p>
+      : <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th className="n">{tr('Earned')}</th><th>{tr('Note')}</th></tr></thead>
+      <tbody>{pageRows.map((t) => {
         const earned = t.side === 'SELL' ? realisedBy.get(t.id) ?? null : null;
         return (
           <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
             <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td>
             <td className={`n ${tone(earned)}`} data-label={tr('Earned')}>{t.side === 'SELL' ? signed(earned) : '—'}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td></tr>
         );
-      })}</tbody></table>
+      })}</tbody></table>}</Paged>
   );
 }

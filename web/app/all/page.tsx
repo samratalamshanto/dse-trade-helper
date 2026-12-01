@@ -19,6 +19,7 @@ import { QuickPickChips } from '@/components/QuickPickChips';
 import { CompanySearch } from '@/components/CompanySearch';
 import { DIV_LABEL, divState } from '@/lib/column-filters';
 import { dhakaToday } from '@/lib/dhaka';
+import { Paged } from '@/components/Pager';
 
 interface CompaniesResponse { rows: CompanyRow[]; codes: { code: string; sector: string }[]; medians: Record<string, number | null>; session: MarketSession | null }
 
@@ -69,6 +70,8 @@ function AllCompanies() {
 
   const setParams = (patch: Record<string, string | number>) => {
     const q = new URLSearchParams(params.toString());
+    // Any filter, pick, search or sort change starts again at page 1.
+    q.delete('page');
     for (const [k, v] of Object.entries(patch)) { if (v === '' || (k === 'sort' && v === 'score') || (k === 'dir' && v === -1)) q.delete(k); else q.set(k, String(v)); }
     router.replace(pathname + (q.toString() ? '?' + q : ''), { scroll: false });
   };
@@ -161,7 +164,7 @@ function AllCompanies() {
         </select>
         <button type="button" className="btn" onClick={() => setParams({ dir: -sort.dir })}>{sort.dir > 0 ? t('Low to high') : t('High to low')}</button>
       </div>
-      <div className="panel table-wrap">
+      <Paged rows={shown} className="panel">{(pageRows) => (
         <table className="cards all-table">
           <thead><tr>
             <SortHeader k="code" label="Company" sort={sort} onSort={onSort} /><SortHeader k="signalRank" label="Signal" sort={sort} onSort={onSort} /><SortHeader k="fraud" label="Warnings" sort={sort} onSort={onSort} />
@@ -169,7 +172,7 @@ function AllCompanies() {
             <SortHeader k="pe" label="P/E" sort={sort} onSort={onSort} numeric /><SortHeader k="dividendYield" label="Yield" sort={sort} onSort={onSort} numeric />
             <SortHeader k="dailyValue" label="Traded / day" sort={sort} onSort={onSort} numeric /><SortHeader k="change1y" label="1 year" sort={sort} onSort={onSort} numeric /><SortHeader k="recordDate" label="Dividend date" sort={sort} onSort={onSort} />
           </tr></thead>
-          <tbody>{!data ? <tr><td colSpan={11} className="empty">{t('Loading…')}</td></tr> : shown.length ? shown.map((r) => (
+          <tbody>{!data ? <tr><td colSpan={11} className="empty">{t('Loading…')}</td></tr> : pageRows.length ? pageRows.map((r) => (
             <tr key={r.code} onClick={() => router.push('/c/' + encodeURIComponent(r.code))}>
               <td><div className="co-cell"><WatchButton code={r.code} /><div><a className="mono" href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}><b>{r.code}</b></a>
                 <div className="small muted">{r.name}{r.sector ? ' · ' + sectorName(r.sector) : ''} · {t('Category')} {r.category}</div>
@@ -186,7 +189,7 @@ function AllCompanies() {
             </tr>
           )) : <tr><td colSpan={11} className="empty">{t(presets.length > 1 && !activeFilters && !codeFilter ? 'No company passes all the quick picks you chose. Turn one off to see more.' : 'No company matches these filters.')}</td></tr>}</tbody>
         </table>
-      </div>
+      )}</Paged>
     </>
   );
 }

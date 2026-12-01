@@ -1,6 +1,8 @@
 import { test, expect, isPhone } from './fixtures';
 
 test('dividends: past rows hidden by default, show-past reveals more', async ({ page }) => {
+  // Every row on one page, so the row count is the list length.
+  await page.addInitScript(() => localStorage.setItem('rowsPerPage', 'all'));
   await page.goto('/dividends');
   const box = page.getByRole('checkbox', { name: /Show rows where the last day to buy has passed/ });
   await expect(box).toBeVisible();
@@ -30,6 +32,16 @@ test('dividends: the search box narrows every table to the typed company', async
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /Expected/ }).click();
   await expect(page).toHaveURL(/#expected$/);
   await expect(page.getByText('No company matches the search.')).toBeVisible();
+});
+
+test('dividends: each tab pages on its own; a tab change goes back to page 1 and keeps the tab', async ({ page }) => {
+  await page.goto('/dividends?page=2#declared');
+  const pager = page.getByRole('navigation', { name: 'Pages' });
+  await expect(pager.locator('[aria-live]')).toHaveText(/^Showing 26–/);
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /Expected/ }).click();
+  await expect(page).toHaveURL(/#expected$/);
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(pager.locator('[aria-live]')).toHaveText(/^Showing 1–/);
 });
 
 test('dividends: section tabs show one table, follow the URL hash and back/forward', async ({ page }) => {

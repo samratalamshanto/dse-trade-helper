@@ -164,6 +164,21 @@ test.describe('/my-trades: search, filters and earnings', () => {
     await expect(page.locator('tbody tr').filter({ hasText: 'BXPHARMA' }).filter({ hasText: 'SELL' })).toContainText('-৳200.00');
   });
 
+  test('pages a long list; a filter that empties it, then Clear, goes back to page 1', async ({ page }) => {
+    await seed(page, Array.from({ length: 30 }, (_, i) => tr(String(100 + i), `2026-01-${String(1 + (i % 28)).padStart(2, '0')}`, 'GP', 'BUY', 1, 250)));
+    await page.goto('/my-trades');
+    const pager = page.getByRole('navigation', { name: 'Pages' });
+    await expect(page.locator('tbody tr')).toHaveCount(25);
+    await pager.getByRole('button', { name: /Next/ }).click();
+    await expect(page).toHaveURL(/[?&]page=2/);
+    await expect(page.locator('tbody tr')).toHaveCount(5);
+    await page.getByLabel('Search code or note').fill('nothing-matches');
+    await expect(page.getByText('No trades match these filters.')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).first().click();
+    await expect(page).not.toHaveURL(/page=/);
+    await expect(pager.locator('[aria-live]')).toHaveText('Showing 1–25 of 30');
+  });
+
   test('empty account says how to start', async ({ page }) => {
     await page.goto('/my-trades');
     await expect(page.getByText('No trades yet.')).toBeVisible();

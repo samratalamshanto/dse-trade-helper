@@ -15,6 +15,7 @@ import { FilterBox, matchesText } from '@/components/FilterBox';
 import type { CalendarRow, dividendCalendar } from '@/lib/service';
 import { checksOf, ValueCells } from '@/components/DividendValue';
 import { daysUntil, passCount } from '@/lib/dividend-checks';
+import { Paged } from '@/components/Pager';
 
 type Calendar = Awaited<ReturnType<typeof dividendCalendar>>;
 
@@ -147,25 +148,25 @@ export default function DividendsPage() {
           <button type="button" className="btn" disabled={!sort.key} onClick={() => setSort({ ...sort, dir: -sort.dir })}>{sort.dir > 0 ? t('Low to high') : t('High to low')}</button>
         </div>
         {tab === 'upcoming' ? <p className="muted small"><Tr text="On DSE the price usually drops by about the dividend after the record date." /></p> : null}
-        <div className="panel table-wrap"><table className="cards div-value">
+        <Paged rows={rows} className="panel" resetKey={[tab, q, goodOnly, cleanOnly, showPast, soon, sort.key, sort.dir].join('|')}>{(pageRows) => <table className="cards div-value">
           <thead><tr>{cols.map(([k, l, n]) => <SortHeader key={k} k={k} label={l} sort={sort} onSort={onSort} numeric={n} />)}</tr></thead>
           <tbody>
-            {tab === 'upcoming' ? (rows.length ? rows.map((r) => (
+            {tab === 'upcoming' ? (pageRows.length ? pageRows.map((r) => (
               <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} />
                 <td data-label={t('Cash / share')} className="n mono">{r.cashPerShare != null ? '৳' + fmt(r.cashPerShare) : '—'}</td><YieldCell r={r} />
                 <td data-label={t('Last day to buy')}><LastBuy r={r} /></td><RecordCell r={r} today={d.today} /><ValueCells r={r} upcoming /></tr>
             )) : empty('No dividend you can still buy for. Tick the box above to see the ones that closed.')) : null}
-            {tab === 'declared' ? (rows.length ? rows.map((r) => (
+            {tab === 'declared' ? (pageRows.length ? pageRows.map((r) => (
               <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} /><YieldCell r={r} />
                 <td data-label={t('Announced')} className="mono">{fmtDateLang(r.announced, lang)}</td><td data-label={t('Record date')} className="mono">{fmtDateLang(r.recordDate, lang)}</td><ValueCells r={r} /></tr>
             )) : empty('None.')) : null}
-            {tab === 'expected' ? (rows.length ? rows.map((r) => (
+            {tab === 'expected' ? (pageRows.length ? pageRows.map((r) => (
               <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} /><YieldCell r={r} />
                 <td data-label={t('Expected')}>{lang === 'bn' ? bnDate(monthName(r.nextExpected)) ?? monthName(r.nextExpected) : monthName(r.nextExpected)}{r.regular ? <> <PillPopover className="pill s-research" pill={<Tr text="regular" />} meaning="The last two dividends were announced within about 6 weeks of the same date, so the expected month is a fair guess." /></> : null}</td>
                 <ValueCells r={r} /></tr>
             )) : empty('None yet.')) : null}
           </tbody>
-        </table></div>
+        </table>}</Paged>
       </section>
     </>
   );

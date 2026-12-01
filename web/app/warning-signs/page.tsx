@@ -12,6 +12,7 @@ import { useLang } from '@/components/i18n';
 import type { CompanyRow } from '@/lib/service';
 import type { MarketSession } from '@/lib/dse';
 import { CompanySearch } from '@/components/CompanySearch';
+import { Paged } from '@/components/Pager';
 
 function WarningSigns() {
   const { t } = useLang();
@@ -34,6 +35,7 @@ function WarningSigns() {
 
   const setParams = (patch: Record<string, string>) => {
     const q = new URLSearchParams(params.toString());
+    q.delete('page');
     for (const [k, v] of Object.entries(patch)) { if (v === '') q.delete(k); else q.set(k, v); }
     router.replace(pathname + (q.toString() ? '?' + q : ''), { scroll: false });
   };
@@ -76,12 +78,12 @@ function WarningSigns() {
           </button>
         )}
       </div>
-      <div className="panel table-wrap"><table className="cards">
+      <Paged rows={list} className="panel">{(pageRows) => <table className="cards">
         <thead><tr>
           <SortHeader k="code" label="Company" sort={sort} onSort={onSort} /><SortHeader k="flags" label="Warning-sign check" sort={sort} onSort={onSort} /><th><Tr text="Flags" /></th>
           <SortHeader k="price" label="Price" sort={sort} onSort={onSort} numeric /><SortHeader k="change1y" label="1 year" sort={sort} onSort={onSort} numeric />
         </tr></thead>
-        <tbody>{!data ? <tr><td colSpan={5} className="empty">Loading…</td></tr> : list.length ? list.map((r) => (
+        <tbody>{!data ? <tr><td colSpan={5} className="empty">Loading…</td></tr> : pageRows.length ? pageRows.map((r) => (
           <tr key={r.code} onClick={() => router.push('/c/' + encodeURIComponent(r.code))}>
             <td><b className="mono">{r.code}</b><div className="small muted">{r.name} · {sectorName(r.sector)}</div></td>
             <td data-label="Warning-sign check"><FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} /></td>
@@ -89,7 +91,7 @@ function WarningSigns() {
             <td className="n mono" data-label="Price">৳{fmt(r.price)}</td><td className="n mono muted" data-label="1 year">{signed(r.change1y)}</td>
           </tr>
         )) : <tr><td colSpan={5} className="empty"><Tr text="No companies in this list right now." /></td></tr>}</tbody>
-      </table></div>
+      </table>}</Paged>
     </>
   );
 }

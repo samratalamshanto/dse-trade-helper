@@ -2,9 +2,11 @@ import { test, expect, isPhone } from './fixtures';
 
 // List pills open a short "why" box: tap/click, Escape, outside tap, and the link to the company page.
 test('Companies: the signal pill explains itself and does not open the row', async ({ page }) => {
-  await page.goto('/all');
+  await page.goto('/all?sort=score&dir=1'); // lowest score first, so page 1 has a non-passing signal
   const pill = page.locator('tbody').getByRole('button', { name: /Caution|High risk|No strong signal/ }).first();
   await expect(pill).toHaveAttribute('aria-expanded', 'false');
+  // On a phone the first row sits at the bottom of the screen; centre it so the box below it is reachable.
+  await pill.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await pill.click();
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   const box = page.locator(`[id="${await pill.getAttribute('aria-controls')}"]`);
@@ -21,8 +23,10 @@ test('Companies: the signal pill explains itself and does not open the row', asy
 });
 
 test('Companies: the warning pill lists its patterns and opens the safety tab', async ({ page }) => {
-  await page.goto('/all');
+  await page.goto('/all?fraud=suspicious'); // one page only shows 25 rows; this list has flag pills on page 1
   const pill = page.locator('tbody').getByRole('button', { name: /flag pattern/ }).first();
+  // On a phone the first row sits at the bottom of the screen; centre it so the box below it is reachable.
+  await pill.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await pill.click();
   const box = page.locator(`[id="${await pill.getAttribute('aria-controls')}"]`);
   await expect(box.getByText('Patterns found')).toBeVisible();

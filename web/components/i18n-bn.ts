@@ -99,6 +99,8 @@ export const BN: Record<string, string> = {
   'Loss-making, category Z or several warning-sign patterns.': 'লোকসানে, Z ক্যাটাগরিতে বা কয়েকটি সতর্ক-সংকেত-ধরন আছে।',
   'Any signal': 'যেকোনো সংকেত', 'All sectors': 'সব খাত', 'Any warning sign': 'যেকোনো সতর্ক সংকেত', 'Any category': 'যেকোনো ক্যাটাগরি',
   'Any dividend yield': 'যেকোনো লভ্যাংশ ফলন', 'Any trading volume': 'যেকোনো লেনদেনের পরিমাণ', 'Showing {n} companies': '{n}টি কোম্পানি দেখানো হচ্ছে', 'Company': 'কোম্পানি', 'Signal': 'সংকেত',
+  'Pages': 'পাতা', 'Previous': 'আগের', 'Next': 'পরের', 'Rows per page': 'প্রতি পাতায় সারি', 'All': 'সব',
+  'Showing {a}–{b} of {n}': '{n}টির মধ্যে {a}–{b} দেখানো হচ্ছে', 'Page {a} of {b}': '{b}টির মধ্যে {a} নম্বর পাতা', 'Page {n}': '{n} নম্বর পাতা',
   'Price': 'দাম', 'Yield': 'ফলন', 'Traded / day': 'দৈনিক লেনদেন', '1 year': '১ বছর', 'Today': 'আজ', 'No company matches these filters.': 'এই ফিল্টারে কোনো কোম্পানি নেই।',
   'Loading…': 'লোড হচ্ছে…', 'Click a row for the full explanation.': 'পূর্ণ ব্যাখ্যার জন্য একটি সারিতে ক্লিক করুন।',
   'Dividend': 'লভ্যাংশ', 'Cash / share': 'নগদ / শেয়ার', 'Last day to buy': 'কেনার শেষ দিন', 'Record date': 'রেকর্ড ডেট', 'Announced': 'ঘোষণা', 'Expected': 'প্রত্যাশিত',
