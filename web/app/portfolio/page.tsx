@@ -289,7 +289,7 @@ export default function PortfolioPage() {
                     </button>
                   ) : <span className="muted">—</span>}</td></tr>
                 {open ? (
-                  <tr className={css.detail}><td colSpan={11}>
+                  <tr className={css.detail}><td colSpan={10}>
                     {h.check ? <ul className={css.reasons}>{h.check.reasons.map((r) => <li key={r}>{tr(r)}</li>)}</ul> : null}
                     {h.shares > 0 ? <SellFacts h={h} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 ? ((h.value ?? h.invested) / portfolioValue) * 100 : null} /> : null}
                     {h.limits ? <p className="small muted">{tr('Your limits')}: {tr(`stop-loss ${h.limits.stopPct}%, target ${h.limits.targetPct}%`)}</p> : null}

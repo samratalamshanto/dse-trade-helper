@@ -54,10 +54,13 @@ test('dividend skip: no dividend after a paid year, with the yearly table as the
   assert.equal(dividendSentence(d), 'No dividend declared for 2025; 15% cash for 2024.');
 });
 
-test('bonus instead of cash is a cash cut, never a skip, and names both parts', () => {
+test('bonus instead of cash is neither a cut nor a skip, and names both parts', () => {
   const d = dividendChange([decl('2026-06-30', '2026-10-20', { stockPct: 10 }), decl('2025-06-30', '2025-10-20', { cashPct: 25 })], [], NOW)!;
-  assert.equal(d.kind, 'cut');
+  assert.equal(d.kind, 'other');
   assert.equal(dividendSentence(d), 'Declared 10% stock, no cash for 2026; 25% cash for 2025.');
+  const lessBoth = dividendChange([decl('2026-06-30', '2026-10-20', { cashPct: 15, stockPct: 15 }), decl('2025-06-30', '2025-10-20', { cashPct: 25, stockPct: 25 })], [], NOW)!;
+  assert.equal(lessBoth.kind, 'cut', 'less cash and less bonus');
+  assert.equal(dividendChange([decl('2026-06-30', '2026-10-20', { cashPct: 15, stockPct: 5 }), decl('2025-06-30', '2025-10-20', { cashPct: 25, stockPct: 5 })], [], NOW)!.kind, 'cut', 'less cash, same bonus');
   const both = dividendChange([decl('2026-06-30', '2026-10-20', { cashPct: 15, stockPct: 5 }), decl('2025-06-30', '2025-10-20', { cashPct: 15 })], [], NOW)!;
   assert.equal(both.kind, 'other', 'same cash plus a bonus');
 });
@@ -83,6 +86,11 @@ test('dividend: year totals count interims, from the yearly table or from interi
     decl('2025-06-30', '2025-10-20', { cashPct: 25 }),
   ], [], NOW)!;
   assert.deepEqual([noTable.kind, noTable.cashPct, noTable.prevCashPct], ['other', 25, 25], 'final 10% + interim 15% is the same 25%');
+  const revised = dividendChange([
+    decl('2026-06-30', '2026-10-25', { cashPct: 10 }), decl('2026-06-30', '2026-10-20', { cashPct: 10 }), decl('2026-06-30', '2026-03-01', { cashPct: 15, interim: true }),
+    decl('2025-06-30', '2025-10-20', { cashPct: 25 }),
+  ], [], NOW)!;
+  assert.equal(revised.cashPct, 25, 'a revised final for the same year keeps the interim in the total');
 });
 
 test('every dividend sentence has its Bangla', () => {

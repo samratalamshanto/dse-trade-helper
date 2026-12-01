@@ -52,7 +52,7 @@ const amounts = (d: Declaration) => (d.noDividend ? { cash: 0, stock: 0 } : { ca
 
 const yearOf = (d: Declaration): number => Number(d.periodEnd!.slice(0, 4));
 
-// Year totals (interims included) against the previous year; only lower cash is a cut, a bonus with no cash is not a skip.
+// Year totals (interims included) vs the previous year; less cash with no more bonus is a cut; cash to bonus is neither.
 export function dividendChange(declarations: readonly Declaration[], dividends: readonly Dividend[], now = new Date()): DividendChange | null {
   const finals = declarations.filter((d) => d.announced && d.periodEnd && !d.interim && !isEmptyDeclaration(d))
     .sort((a, b) => b.announced!.localeCompare(a.announced!));
@@ -60,19 +60,19 @@ export function dividendChange(declarations: readonly Declaration[], dividends: 
   if (!latest) return null;
   const year = yearOf(latest);
   // DSE's yearly table holds the year total; without it, a final plus the interims announced since the final before it.
-  const total = (y: number, final: Declaration | undefined) => {
+  const total = (y: number, final: Declaration | undefined): { year: number; cash: number; stock: number } | null => {
     const row = dividends.find((d) => d.year === y);
     if (row) return { year: y, cash: row.cash ?? 0, stock: row.stock ?? 0 };
     if (!final) return null;
-    const after = finals.find((d) => d.announced! < final.announced!)?.announced ?? dhakaToday(new Date(Date.parse(final.announced!) - RECENT_DAYS * DAY_MS));
+    const after = finals.find((d) => yearOf(d) < yearOf(final))?.announced ?? dhakaToday(new Date(Date.parse(final.announced!) - RECENT_DAYS * DAY_MS));
     const extra = declarations.filter((d) => d.interim && !d.noDividend && d.announced && d.announced > after && d.announced < final.announced!).map(amounts);
-    return [amounts(final), ...extra].reduce((a, b) => ({ ...a, cash: a.cash + b.cash, stock: a.stock + b.stock }), { year: y, cash: 0, stock: 0 });
+    return [amounts(final), ...extra].reduce((a, b) => ({ year: y, cash: a.cash + b.cash, stock: a.stock + b.stock }), { year: y, cash: 0, stock: 0 });
   };
   const older = finals.find((d) => yearOf(d) < year);
   const prev = older ? total(yearOf(older), older) : total(year - 1, undefined);
   const cur = total(year, latest);
   if (!prev || !cur) return null;
-  const kind = cur.cash + cur.stock === 0 && prev.cash + prev.stock > 0 ? 'skip' : cur.cash < prev.cash ? 'cut' : cur.cash > prev.cash ? 'up' : 'other';
+  const kind = cur.cash + cur.stock === 0 && prev.cash + prev.stock > 0 ? 'skip' : cur.cash < prev.cash && cur.stock <= prev.stock ? 'cut' : cur.cash < prev.cash ? 'other' : cur.cash > prev.cash ? 'up' : 'other';
   return {
     kind, year, cashPct: cur.cash, stockPct: cur.stock, prevYear: prev.year, prevCashPct: prev.cash, prevStockPct: prev.stock,
     announced: latest.announced!, recent: latest.announced! >= dhakaToday(new Date(now.getTime() - RECENT_DAYS * DAY_MS)),

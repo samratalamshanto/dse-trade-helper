@@ -6,7 +6,7 @@ export const STOCK_FACTS_BN: Record<string, string> = {
   'No yearly dividend to compare in DSE data': 'DSE তথ্যে তুলনার মতো বার্ষিক লভ্যাংশ নেই', 'No shareholding report in DSE data': 'DSE তথ্যে শেয়ারধারণের প্রতিবেদন নেই',
   'Sponsors': 'উদ্যোক্তা', 'Foreign': 'বিদেশি', 'Institutions': 'প্রতিষ্ঠান', '−{n} pts': '−{n} পয়েন্ট',
   'Only one report date published ({d})': 'শুধু একটি প্রতিবেদনের তারিখ প্রকাশিত ({d})', 'Facts from DSE data. Not advice.': 'DSE তথ্য থেকে। পরামর্শ নয়।',
-  '6 months': '৬ মাস', 'Daily swing': 'দৈনিক ওঠানামা', 'What changed': 'কী বদলেছে', 'Nothing new': 'নতুন কিছু নেই',
+  '6 months': '৬ মাস', '6 months · swing': '৬ মাস · ওঠানামা', 'swing {n}': 'ওঠানামা {n}', 'What changed': 'কী বদলেছে', 'Nothing new': 'নতুন কিছু নেই',
   'Dividend cut': 'লভ্যাংশ কমেছে', 'Dividend skipped': 'লভ্যাংশ দেয়নি', 'Dividend raised': 'লভ্যাংশ বেড়েছে',
   'Sponsors −{n} pts': 'উদ্যোক্তা −{n} পয়েন্ট', 'Sponsors +{n} pts': 'উদ্যোক্তা +{n} পয়েন্ট',
   '{c}% cash + {s}% stock': '{c}% নগদ + {s}% স্টক', '{s}% stock, no cash': '{s}% স্টক, নগদ নেই', '{c}% cash': '{c}% নগদ', 'no dividend': 'লভ্যাংশ নেই',

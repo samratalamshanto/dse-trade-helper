@@ -7,8 +7,9 @@ import { dividendSentence, parts, SIX_MONTH_DAYS, SPONSOR_FALL_PTS, type StockFa
 
 const pct1 = (n: number | null) => (n == null ? '—' : `${fmt(n, 1)}%`);
 
-function RankBar({ pct, label }: { pct: number; label: string }) {
-  return <div className="sf-bar" role="img" aria-label={label}><i style={{ width: `${pct}%` }} /></div>;
+// Decoration only: the caption under it carries the same number.
+function RankBar({ pct }: { pct: number }) {
+  return <div className="sf-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>;
 }
 
 // The company page "Facts" block: 6-month change, daily swing, dividend change, owners.
@@ -31,8 +32,8 @@ export function StockFacts({ facts }: { facts: Facts | null | undefined }) {
             <div className="sf-v muted">—</div>
             <div className="small muted">{t(`Not enough price history (${facts.historyDays} of ${SIX_MONTH_DAYS + 1} trading days)`)}</div>
           </> : <>
-            <div className={`sf-v mono ${tone(change6m)}`}>{signed(change6m)}</div>
-            {strong ? <><RankBar pct={change6mRank!} label={strong} /><div className="small muted">{strong}</div></> : null}
+            <div className={`sf-v ${tone(change6m)}`}>{signed(change6m)}</div>
+            {strong ? <><RankBar pct={change6mRank!} /><div className="small muted">{strong}</div></> : null}
           </>}
         </div>
         <div className="sf-tile">
@@ -41,8 +42,8 @@ export function StockFacts({ facts }: { facts: Facts | null | undefined }) {
             <div className="sf-v muted">—</div>
             <div className="small muted">{t('Not enough price history')}</div>
           </> : <>
-            <div className="sf-v mono">{pct1(swing)}</div>
-            {calm ? <><RankBar pct={swingRank!} label={calm} /><div className="small muted">{calm}</div></> : null}
+            <div className="sf-v">{pct1(swing)}</div>
+            {calm ? <><RankBar pct={swingRank!} /><div className="small muted">{calm}</div></> : null}
           </>}
         </div>
         <div className={`sf-tile${flagged ? ' sf-flag' : ''}`}>
@@ -59,13 +60,13 @@ export function StockFacts({ facts }: { facts: Facts | null | undefined }) {
         <div className="sf-tile">
           <div className="sf-k">{t('Who owns it')}</div>
           {!o ? <div className="small muted">{t('No shareholding report in DSE data')}</div> : o.from ? <>
-            <div className="small">{t('Sponsors')} <b className="mono">{pct1(o.sponsorFrom)} → {pct1(o.sponsorTo)}</b>{' '}
+            <div className="small">{t('Sponsors')} <b>{pct1(o.sponsorFrom)} → {pct1(o.sponsorTo)}</b>{' '}
               {fell ? <span className="pill s-caution">{t(`−${fmt(o.sponsorFall, 1)} pts`)}</span> : null}</div>
-            <div className="small">{t('Foreign')} <b className="mono">{pct1(o.foreignFrom)} → {pct1(o.foreignTo)}</b></div>
-            <div className="small">{t('Institutions')} <b className="mono">{pct1(o.institutionFrom)} → {pct1(o.institutionTo)}</b></div>
+            <div className="small">{t('Foreign')} <b>{pct1(o.foreignFrom)} → {pct1(o.foreignTo)}</b></div>
+            <div className="small">{t('Institutions')} <b>{pct1(o.institutionFrom)} → {pct1(o.institutionTo)}</b></div>
             <div className="small muted">{when(o.from)} → {when(o.to)}</div>
           </> : <>
-            <div className="small">{t('Sponsors')} <b className="mono">{pct1(o.sponsorTo)}</b> · {t('Foreign')} <b className="mono">{pct1(o.foreignTo)}</b></div>
+            <div className="small">{t('Sponsors')} <b>{pct1(o.sponsorTo)}</b> · {t('Foreign')} <b>{pct1(o.foreignTo)}</b></div>
             <div className="small muted">{t(`Only one report date published (${o.to})`)}</div>
           </>}
         </div>
@@ -75,10 +76,10 @@ export function StockFacts({ facts }: { facts: Facts | null | undefined }) {
   );
 }
 
-// Column heads for the row cells below; swing adds the "Daily swing" column (holdings).
+// Column heads for the row cells below; swing adds the daily swing under the 6-month change (holdings).
 export function StockFactHeads({ swing = false }: { swing?: boolean }) {
   const { t } = useLang();
-  return <><th className="n">{t('6 months')}</th>{swing ? <th className="n">{t('Daily swing')}</th> : null}<th>{t('What changed')}</th></>;
+  return <><th className="n">{t(swing ? '6 months · swing' : '6 months')}</th><th>{t('What changed')}</th></>;
 }
 
 // Row cells for the watchlist and holdings; children (another badge) sit first in "What changed".
@@ -92,8 +93,8 @@ export function StockFactCells({ facts, swing = false, children }: { facts: Fact
   if (fall != null && fall >= SPONSOR_FALL_PTS) badges.push(['s-caution', t(`Sponsors −${fmt(fall, 1)} pts`)]);
   if (fall != null && fall <= -SPONSOR_FALL_PTS) badges.push(['s-neutral', t(`Sponsors +${fmt(-fall, 1)} pts`)]);
   return <>
-    <td className="n mono" data-label={t('6 months')}>{facts?.change6m != null ? <span className={tone(facts.change6m)}>{signed(facts.change6m, 0)}</span> : <span className="muted">—</span>}</td>
-    {swing ? <td className="n mono" data-label={t('Daily swing')}>{pct1(facts?.swing ?? null)}</td> : null}
+    <td className="n" data-label={t(swing ? '6 months · swing' : '6 months')}>{facts?.change6m != null ? <span className={tone(facts.change6m)}>{signed(facts.change6m, 0)}</span> : <span className="muted">—</span>}
+      {swing && facts?.swing != null ? <div className="small muted">{t(`swing ${pct1(facts.swing)}`)}</div> : null}</td>
     <td className="sf-changed" data-label={t('What changed')}>{children || badges.length
       ? <div className="sf-badges">{children}{badges.map(([cls, text]) => <span key={text} className={`pill ${cls}`}>{text}</span>)}</div>
       : <span className="small muted">{t('Nothing new')}</span>}</td>

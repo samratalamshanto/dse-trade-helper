@@ -535,5 +535,5 @@ table.cards td { vertical-align: top; }
 .sf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .sf-foot { margin: 10px 0 0; }
 .sf-badges { display: flex; flex-wrap: wrap; gap: 4px; }
-table.cards td.sf-changed { min-width: 120px; }
+table.cards td.sf-changed { min-width: 96px; }
 @media (max-width: 640px) { table.cards td.sf-changed { grid-column: 1 / -1; min-width: 0; } }
