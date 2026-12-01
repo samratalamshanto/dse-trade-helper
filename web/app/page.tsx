@@ -11,6 +11,7 @@ import { ChartBox, dateTicks, useChartColors } from '@/components/charts';
 import { CompanyCard } from '@/components/CompanyCard';
 import { DaysLeft, isTooLate, LastBuy } from '@/components/LastBuy';
 import { HoldingsToday } from '@/components/HoldingsToday';
+import { MarketCards } from '@/components/home/MarketCards';
 import { MyStocks } from '@/components/MyStocks';
 import { PlansMini, TodaysPicks } from '@/components/planner/DashboardCards';
 import { Tr } from '@/components/Tr';
@@ -147,6 +148,7 @@ export default function DashboardPage() {
         <div className="small breadth-labels"><span className="up">{b.advanced} {t('up')}</span><span className="muted">{b.unchanged} {t('unchanged')}</span><span className="down">{b.declined} {t('down')}</span>
           {notTraded ? <span className="muted">+ {notTraded} {t('not traded')}</span> : null}</div>
       </section>
+      <MarketCards />
       <HoldingsToday onHeld={onHeld} />
       <MyStocks exclude={held} />
       <PlansMini />

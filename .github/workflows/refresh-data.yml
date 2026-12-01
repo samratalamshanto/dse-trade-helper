@@ -36,7 +36,7 @@ jobs:
         run: |
           git config user.name "dse-data-bot"
           git config user.email "dse-data-bot@users.noreply.github.com"
-          git add data/companies.json data/last-session.json data/scorecard
+          git add data/companies.json data/last-session.json data/scorecard data/market-days.json
           git diff --cached --quiet && { echo "No data change"; exit 0; }
           git commit -m "chore: refresh DSE data $(date -u +%F)"
           git pull --rebase origin "$GITHUB_REF_NAME" && git push # main may have moved during the ~25 min run

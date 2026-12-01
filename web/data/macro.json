@@ -1,0 +1,13 @@
+{
+  "_owner": "Edit by hand. Check each value at its url, then set checkedBy (your name) and checkedOn (YYYY-MM-DD). Dates are YYYY-MM-DD, months YYYY-MM. A broken file hides the strip.",
+  "checkedBy": null,
+  "checkedOn": null,
+  "policyRate": { "value": 9.5, "previous": 10, "changed": "2026-07-30", "source": "Bangladesh Bank", "url": "https://www.bb.org.bd/en/index.php/monetaryactivity/mps" },
+  "usdBdt": { "value": 124.75, "date": "2026-12-01", "source": "Bangladesh Bank", "url": "https://www.bb.org.bd/en/index.php/econdata/exchangerate" },
+  "inflation": { "value": 8.32, "month": "2026-07", "source": "BBS", "url": "https://bbs.gov.bd/" },
+  "events": [
+    { "label": "BBS inflation figure for November", "month": "2026-12" },
+    { "label": "Bangladesh Bank monetary policy statement", "month": "2027-01" },
+    { "label": "National budget", "month": "2027-06" }
+  ]
+}
