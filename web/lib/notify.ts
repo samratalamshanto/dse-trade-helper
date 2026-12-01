@@ -6,6 +6,7 @@ import { listPlans, picksFor } from './planner-service.ts';
 import { rangeFeed, describeMatch, describeRule, rangeLooksWrong, rangeStats, type Owned, type RangeRow, type RangeRule } from './range.ts';
 import type { CompanyRow } from './service.ts';
 import { evaluateRules, type AlertRule } from './alerts.ts';
+import { dividendCutAlerts } from './notify-dividends.ts';
 
 export const RANGE_DIGEST_MAX = 10;
 import { listCompanies, companyDetail } from './service.ts';
@@ -298,6 +299,7 @@ export function alertsFor(input: NotifyInput, prevActions: Record<string, string
       out.push({ key, text });
     }
   }
+  out.push(...dividendCutAlerts(input, SITE));
   return out;
 }
 

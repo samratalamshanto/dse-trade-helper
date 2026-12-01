@@ -11,6 +11,7 @@ import { Valuation } from '@/components/company/Valuation';
 import { News } from '@/components/company/News';
 import { PriceHistory } from '@/components/company/PriceHistory';
 import { Details } from '@/components/company/Details';
+import { StockFacts } from '@/components/StockFacts';
 import Link from 'next/link';
 import { bnDigits, useLang } from '@/components/i18n';
 import { WatchButton } from '@/components/Watchlist';
@@ -120,6 +121,8 @@ export function CompanyView({ code }: { code: string }) {
           );
         })}
       </div>
+
+      <StockFacts facts={d.facts} />
 
       <div className="tabs" role="tablist" aria-label={t('Company details')} ref={tablist} onKeyDown={onKey}>
         {TABS.map(([k, label]) => (
