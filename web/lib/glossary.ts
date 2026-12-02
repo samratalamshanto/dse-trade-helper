@@ -46,8 +46,10 @@ export const CATEGORY_TEXT: Record<string, string> = {
 };
 
 const CATEGORY_A_MIN_PCT = 10;
-// The category A line says "pays a 10%+ dividend"; it is left out when the newest yearly dividend says otherwise (EXIMBANK 2024: none).
+// The category A line says "pays a 10%+ dividend"; it is left out when the newest filed yearly dividend is under 10% (EXIMBANK 2024: none).
+// A newest row with no cash and no stock figure is not filed yet, so it is unknown and the line stays.
 export function categoryText(category: string, newest: { cashPct: number | null; stockPct: number | null } | undefined): string | null {
-  if (category === 'A' && newest && (newest.cashPct ?? 0) + (newest.stockPct ?? 0) < CATEGORY_A_MIN_PCT) return null;
+  const filed = newest && (newest.cashPct != null || newest.stockPct != null);
+  if (category === 'A' && filed && (newest.cashPct ?? 0) + (newest.stockPct ?? 0) < CATEGORY_A_MIN_PCT) return null;
   return CATEGORY_TEXT[category] ?? null;
 }
