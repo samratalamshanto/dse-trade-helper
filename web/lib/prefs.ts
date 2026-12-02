@@ -14,7 +14,13 @@ export const PREFS_BODY_MAX_BYTES = 60_000;
 export const PREFS_SYNCED_STORE = 'prefsSynced';
 
 // Rules go through the same checks as the Alerts page; damaged ones are dropped.
-export const parseAlertRules = (v: unknown): AlertRule[] => parseAlertStore(JSON.stringify({ rules: v })).rules.slice(0, ALERT_RULES_MAX);
+// Two rules that would fire for the same thing count once, whatever their ids: a browser's first sync and a second
+// "Add default alerts" made copies with new ids. The first one is kept, with its on/off state and seen warning signs.
+const ruleMeaning = (r: AlertRule): string => JSON.stringify({ ...r, id: undefined, enabled: undefined, seenFlags: undefined });
+export const parseAlertRules = (v: unknown): AlertRule[] => {
+  const seen = new Set<string>();
+  return parseAlertStore(JSON.stringify({ rules: v })).rules.filter((r) => !seen.has(ruleMeaning(r)) && !!seen.add(ruleMeaning(r))).slice(0, ALERT_RULES_MAX);
+};
 
 // '' (no rate) or a percentage that commissionFor accepts (0 to MAX_COMMISSION_PCT).
 const rateOrNull = (v: unknown): string | null => {
