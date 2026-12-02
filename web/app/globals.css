@@ -525,6 +525,7 @@ table.cards td { vertical-align: top; }
 /* Category changes and rule grading */
 .cat-change { margin-top: 6px; }
 .rule-grades { margin-top: 14px; }
+.cat-changes h2 { font-size: inherit; margin: 0; }
 .rule-grades h2 { margin-top: 0; }
 .cat-changes .today-list li { align-items: center; }
 .cat-change .pill { white-space: normal; }

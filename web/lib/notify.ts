@@ -20,6 +20,7 @@ const TICK_MS = 5 * 60_000;
 const OPEN = 9 * 60 + 30, SUMMARY_AT = 9 * 60 + 45, CLOSE = 15 * 60;
 const QUIET_FROM = 22 * 60, QUIET_UNTIL = 8 * 60;
 const KEEP_KEYS_MS = 30 * 86_400_000;
+const CHANGE_DATE_MAX_AGE_MS = 3 * 86_400_000;
 const STATE_FILE = () => path.join(process.cwd(), 'data', 'notify-state.json');
 
 export interface Clock { date: string; /** next trading day */ tomorrow: string; minutes: number; tradingDay: boolean }
@@ -214,7 +215,9 @@ function categoryMoves(input: NotifyInput, prev: Record<string, string>) {
   const scope = scopeOf(input);
   return (input.companies ?? []).filter((c) => scope.has(c.code) && c.category && prev[c.code] && prev[c.code] !== c.category)
     .map((c) => {
-      const date = input.categoryChanges?.find((x) => x.code === c.code && x.to === c.category)?.date ?? input.clock.date;
+      // Only the snapshot of this exact move, and only if recent; an older move with the same target would carry a stale date and key.
+      const snap = input.categoryChanges?.find((x) => x.code === c.code && x.from === prev[c.code] && x.to === c.category);
+      const date = snap && Date.parse(input.clock.date) - Date.parse(snap.date) <= CHANGE_DATE_MAX_AGE_MS ? snap.date : input.clock.date;
       return { code: c.code, from: prev[c.code], to: c.category, date, key: categoryKey(c.code, prev[c.code], c.category, date) };
     });
 }

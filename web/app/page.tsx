@@ -42,7 +42,7 @@ function CategoryChanges({ list }: { list: CategoryChange[] }) {
   const shown = [...list].sort(byCategoryImportance).slice(0, CATEGORY_ROWS);
   return (
     <section className="today-item cat-changes" aria-labelledby="cat-changes-title">
-      <div className="today-head"><Icon name="tag" /><b id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></b><span className="pill s-neutral mono">{list.length}</span></div>
+      <div className="today-head"><Icon name="tag" /><h2 id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></h2><span className="pill s-neutral mono">{list.length}</span></div>
       {shown.length ? <ul className="today-list">{shown.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b>{c.code}</b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
         : <p className="small muted"><Tr text="No category changes in the last 10 trading days." /></p>}
       {list.length > shown.length ? <p className="small muted">{t(`+${list.length - shown.length} more`)}</p> : null}
