@@ -88,3 +88,12 @@ test('alert rules: the same rule saved twice with different ids is kept once (fi
   ]);
   assert.deepEqual(rules.map((r) => r.id), ['a', 'c', 'd', 'e', 'f']);
 });
+
+test('alert rules: a copy that is on keeps the merged rule on; different notes or stops stay separate rules', async () => {
+  const { parseAlertRules } = await import('../lib/prefs.ts');
+  const off = { id: 's', type: 'price_below', enabled: false, code: 'GP', target: 200 };
+  const on = { ...off, id: 'l', enabled: true };
+  assert.deepEqual(parseAlertRules([off, on]).map((r) => [r.id, r.enabled]), [['s', true]]);
+  const plans = parseAlertRules([{ ...on, note: 'buy 5' }, { ...on, id: 'm', note: 'sell half' }, { ...on, id: 'n', stop: 'once' }]);
+  assert.deepEqual(plans.map((r) => r.id), ['l', 'm', 'n']);
+});

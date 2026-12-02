@@ -15,11 +15,18 @@ export const PREFS_SYNCED_STORE = 'prefsSynced';
 
 // Rules go through the same checks as the Alerts page; damaged ones are dropped.
 // Two rules that would fire for the same thing count once, whatever their ids: a browser's first sync and a second
-// "Add default alerts" made copies with new ids. The first one is kept, with its on/off state and seen warning signs.
+// "Add default alerts" made copies with new ids. The first one is kept, with its id and seen warning signs.
 const ruleMeaning = (r: AlertRule): string => JSON.stringify({ ...r, id: undefined, enabled: undefined, seenFlags: undefined });
+// A copy that is on wins over one that is off, so merging never silently turns an alert off.
 export const parseAlertRules = (v: unknown): AlertRule[] => {
-  const seen = new Set<string>();
-  return parseAlertStore(JSON.stringify({ rules: v })).rules.filter((r) => !seen.has(ruleMeaning(r)) && !!seen.add(ruleMeaning(r))).slice(0, ALERT_RULES_MAX);
+  const kept = new Map<string, AlertRule>();
+  for (const r of parseAlertStore(JSON.stringify({ rules: v })).rules) {
+    const k = ruleMeaning(r);
+    const first = kept.get(k);
+    if (!first) kept.set(k, r);
+    else if (r.enabled && !first.enabled) kept.set(k, { ...first, enabled: true });
+  }
+  return [...kept.values()].slice(0, ALERT_RULES_MAX);
 };
 
 // '' (no rate) or a percentage that commissionFor accepts (0 to MAX_COMMISSION_PCT).
