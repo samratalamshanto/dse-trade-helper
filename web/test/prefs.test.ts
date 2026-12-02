@@ -41,7 +41,7 @@ test('parsePrefs parses rangeRules and drops malformed ones', () => {
 });
 
 test('alert rules are capped and damaged rules dropped', () => {
-  const many = Array.from({ length: 150 }, (_, i) => ({ type: 'price_below', id: `r${i}`, enabled: true, code: 'GP', target: 200 }));
+  const many = Array.from({ length: 150 }, (_, i) => ({ type: 'price_below', id: `r${i}`, enabled: true, code: 'GP', target: 200 + i }));
   assert.equal(parsePrefs({ watchlist: [], brokerCommissionPct: '0.4', alertRules: many, rangeRules: [] })?.alertRules?.length, 100);
   assert.deepEqual(prefsFromRows([['alertRules', 'oops']]), {});
 });
@@ -73,4 +73,27 @@ test('parsePrefs accepts missing low52Alerts and rejects non-boolean value', () 
   assert.deepEqual(parsePrefs({ watchlist: [], brokerCommissionPct: '0.4', alertRules: [], rangeRules: [] })?.low52Alerts, undefined, 'missing = not sent');
   assert.equal(parsePrefs({ watchlist: [], brokerCommissionPct: '0.4', alertRules: [], rangeRules: [], low52Alerts: 'on' }), null, 'string is not boolean');
   assert.equal(parsePrefs({ watchlist: [], brokerCommissionPct: '0.4', alertRules: [], rangeRules: [], low52Alerts: 1 }), null, 'number is not boolean');
+});
+
+test('alert rules: the same rule saved twice with different ids is kept once (first wins)', async () => {
+  const { parseAlertRules } = await import('../lib/prefs.ts');
+  const rules = parseAlertRules([
+    { id: 'a', type: 'fraud_flag', enabled: true, code: 'GP', seenFlags: [] },
+    { id: 'b', type: 'fraud_flag', enabled: true, code: 'GP', seenFlags: ['Sponsors selling'] },
+    { id: 'c', type: 'fraud_flag', enabled: true, code: 'ROBI', seenFlags: [] },
+    { id: 'd', type: 'price_above', enabled: true, code: 'GP', target: 238.04 },
+    { id: 'e', type: 'price_above', enabled: true, code: 'GP', target: 250 },
+    { id: 'f', type: 'dividend', enabled: true, code: 'GP', daysBefore: 3 },
+    { id: 'g', type: 'dividend', enabled: false, code: 'GP', daysBefore: 3 },
+  ]);
+  assert.deepEqual(rules.map((r) => r.id), ['a', 'c', 'd', 'e', 'f']);
+});
+
+test('alert rules: a copy that is on keeps the merged rule on; different notes or stops stay separate rules', async () => {
+  const { parseAlertRules } = await import('../lib/prefs.ts');
+  const off = { id: 's', type: 'price_below', enabled: false, code: 'GP', target: 200 };
+  const on = { ...off, id: 'l', enabled: true };
+  assert.deepEqual(parseAlertRules([off, on]).map((r) => [r.id, r.enabled]), [['s', true]]);
+  const plans = parseAlertRules([{ ...on, note: 'buy 5' }, { ...on, id: 'm', note: 'sell half' }, { ...on, id: 'n', stop: 'once' }]);
+  assert.deepEqual(plans.map((r) => r.id), ['l', 'm', 'n']);
 });
