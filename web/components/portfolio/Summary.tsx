@@ -50,9 +50,9 @@ export function Summary({ holdings, commissionPaid, dividends, noDividendData = 
 }
 
 // Facts for the holding's Details row; numbers only, no advice.
-export function SellFacts({ h, dividends, feePct, weightPct }: { h: Valued; dividends: number | null; feePct: number; weightPct: number | null }) {
+export function SellFacts({ h, cost, dividends, feePct, weightPct }: { h: Valued; cost: number; dividends: number | null; feePct: number; weightPct: number | null }) {
   const { t } = useLang();
-  const breakEven = breakEvenPrice(h.avgCost, feePct);
+  const breakEven = breakEvenPrice(cost, feePct);
   const move = h.price ? ((breakEven - h.price) / h.price) * 100 : null;
   const withDividends = h.unrealised == null || dividends == null ? null : h.unrealised + dividends;
   const w = weightPct == null ? null : weightPct.toFixed(0);

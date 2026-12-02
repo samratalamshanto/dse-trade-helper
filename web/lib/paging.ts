@@ -1,8 +1,8 @@
 // Client-side paging of long lists: page sizes, the ?page= value and which page buttons to show.
-export const PAGE_SIZES = [25, 50, 100] as const;
-export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
+export const DEFAULT_PAGE_SIZE = 25;
 
-// Stored value: '25', '50', '100' or 'all' (Infinity); anything else is the default.
+// Stored value: '10', '25', '50', '100' or 'all' (Infinity); anything else is the default.
 export const parsePageSize = (v: string | null): number => (v === 'all' ? Infinity : PAGE_SIZES.find((n) => String(n) === v) ?? DEFAULT_PAGE_SIZE);
 
 export const pageCount = (total: number, size: number): number => Math.max(1, Math.ceil(total / size));

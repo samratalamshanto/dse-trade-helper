@@ -31,6 +31,7 @@ test('?page= clamps: past the end is the last page, junk is page 1', () => {
 });
 
 test('stored page size: 25, 50, 100 or all; anything else is 25', () => {
+  assert.equal(parsePageSize('10'), 10);
   assert.equal(parsePageSize('50'), 50);
   assert.equal(parsePageSize('all'), Infinity);
   for (const bad of [null, '', '7', 'abc']) assert.equal(parsePageSize(bad), 25);

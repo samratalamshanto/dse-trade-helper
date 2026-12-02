@@ -16,6 +16,9 @@ import { dividendsReceived } from '@/lib/positions';
 import type { Declaration } from '@/lib/types';
 import { aggregateLots, type Lot } from '@/lib/portfolio';
 import { SellFacts, signed, Summary, tone } from '@/components/portfolio/Summary';
+import { SellCards, SellSection } from '@/components/portfolio/SellSection';
+import { Paged } from '@/components/Pager';
+import { costsWithBuyFee, sellNow, sellTotals } from '@/lib/sell-now';
 import { LimitsPanel } from '@/components/portfolio/LimitsPanel';
 import { OldLots } from '@/components/portfolio/OldLots';
 import { SyncPanel } from '@/components/portfolio/SyncPanel';
@@ -224,6 +227,10 @@ export default function PortfolioPage() {
   const closed = (data?.holdings ?? []).filter((h) => h.shares === 0);
   const sellFeePct = feePct.trim() !== '' && !badPct ? Number(feePct) : BROKER_COMMISSION_PCT;
   const portfolioValue = held.reduce((a, h) => a + (h.value ?? h.invested), 0);
+  const buyCosts = costsWithBuyFee(data?.trades ?? [], sellFeePct);
+  const costOf = (h: { code: string; avgCost: number }) => buyCosts.get(h.code) ?? h.avgCost;
+  const sellRows = held.map((h) => sellNow(h, costOf(h), sellFeePct));
+  const sellCards = sellRows.length ? { ...sellTotals(sellRows), cost: sellRows.filter((r) => r.cash != null).reduce((a, r) => a + r.shares * r.cost, 0) } : undefined;
 
   // A new sell picks from the shares held now, so a share you do not hold cannot be chosen; the save still checks the trade date.
   const sellPick = form.side === 'SELL' && !editing;
@@ -268,6 +275,7 @@ export default function PortfolioPage() {
           <button type="button" className="btn" onClick={openAdd}>{tr(paper ? 'Add a practice trade' : 'Add a trade')}</button>
         </Summary>
       ) : busy ? <Skeleton label={tr('Loading trades')} rows={4} /> : null}
+      {data && sellCards ? <SellCards totals={sellCards} pct={sellFeePct} /> : null}
       {data?.holdings.length ? (
         <div className={`panel table-wrap ${css.section}`}><h2 className="h3">{tr('Holdings')}</h2>
         {!held.length ? <p className="muted">{tr('You hold no shares now.')}</p> : <>
@@ -292,7 +300,7 @@ export default function PortfolioPage() {
                 {open ? (
                   <tr className={css.detail}><td colSpan={10}>
                     {h.check ? <ul className={css.reasons}>{h.check.reasons.map((r) => <li key={r}>{tr(r)}</li>)}</ul> : null}
-                    {h.shares > 0 ? <SellFacts h={h} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 ? ((h.value ?? h.invested) / portfolioValue) * 100 : null} /> : null}
+                    {h.shares > 0 ? <SellFacts h={h} cost={costOf(h)} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 ? ((h.value ?? h.invested) / portfolioValue) * 100 : null} /> : null}
                     {h.limits ? <p className="small muted">{tr('Your limits')}: {tr(`stop-loss ${h.limits.stopPct}%, target ${h.limits.targetPct}%`)}</p> : null}
                   </td></tr>
                 ) : null}
@@ -302,6 +310,7 @@ export default function PortfolioPage() {
         {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b>{h.code}</b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
         </div>
       ) : null}
+      <SellSection rows={sellRows} pct={sellFeePct} />
       {paper ? null : (
         <div className={`panel ${css.section}`}>
           <div className={`tabs page-tabs ${css.tabsTop}`} role="tablist" aria-label={tr('Allocation and dividend income')}
@@ -381,19 +390,19 @@ export default function PortfolioPage() {
         <p id="fee-hint" className="small muted">{tr(sheet ? 'Picking a code fills in today’s price; commission fills in at your commission % (saved in your Google Sheet).' : 'Picking a code fills in today’s price; commission fills in at your commission % (saved in this browser).')} {tr('Check both, and type the exact amounts from your broker slip to replace them.')}</p>
       </form>
       </details>
-      <div className={`panel table-wrap ${css.section}`}><div className={css.listHead}><h2 className="h3">{tr('All trades')}</h2><Link className="btn" href="/my-trades">{tr('Search trades and earnings')}</Link></div>
+      <div className={`panel ${css.section}`}><div className={css.listHead}><h2 className="h3">{tr('All trades')}</h2><Link className="btn" href="/my-trades">{tr('Search trades and earnings')}</Link></div>
         {listError ? <div className="note bad" role="alert">{tr(listError)}</div> : null}
         {data && !data.trades.length ? <p className="muted">{tr(paper ? 'No practice trades yet. Add one above to try it out.' : 'No trades yet. Import your broker file or add one above.')}</p> : null}
         {data?.trades.length ? (
-          <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th /></tr></thead>
-            <tbody>{data.trades.map((t) => (
+          <Paged rows={data.trades} resetKey={account}>{(pageRows) => <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th /></tr></thead>
+            <tbody>{pageRows.map((t) => (
               <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
                 <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td>
                 <td className={css.actions}>
                   <button className="link-btn" type="button" aria-label={`Edit ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => { setFormNote(null); setListError(null); setEditing(t.id); setPriceCode(t.code); setForm({ date: t.date, code: t.code, side: t.side, quantity: String(t.quantity), price: String(t.price), commission: t.commission == null ? '' : String(t.commission), note: t.note }); openAdd(); }}>{tr('Edit')}</button>
                   <button className="link-btn danger" type="button" aria-label={`Delete ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => void remove(t)}>{tr('Delete')}</button>
                 </td></tr>
-            ))}</tbody></table>
+            ))}</tbody></table>}</Paged>
         ) : null}
         {paper && data?.trades.length ? <div className={`${css.actions} ${css.section}`}><button className="link-btn danger" type="button" disabled={busy} onClick={() => void resetPractice()}>{tr('Reset practice account')}</button></div> : null}
       </div>

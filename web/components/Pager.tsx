@@ -63,24 +63,24 @@ function PagedList<T>({ rows, children, className, resetKey = '' }: PagedProps<T
     <div ref={box} className={className ? 'paged ' + className : 'paged'}>
       {/* Only the table scrolls sideways; the pager stays in view below it. */}
       <div className="table-wrap">{children(rows.slice(start, end))}</div>
-      {/* Shown whenever the list is longer than the smallest page, so "All" can be undone. */}
-      {rows.length > DEFAULT_PAGE_SIZE ? (
+      {/* Always shown for a non-empty list; arrows only when there is a second page, the size picker only past the smallest size. */}
+      {rows.length ? (
         <nav ref={nav} tabIndex={-1} className="pager" aria-label={t('Pages')}>
           <span className="small muted" aria-live="polite">{t(`Showing ${start + 1}–${end} of ${rows.length}`)}</span>
-          <div className="pager-pages">
+          {pages > 1 ? <div className="pager-pages">
             {/* Disabled, not removed, at the ends, so the layout does not jump. */}
             <button type="button" className="btn" disabled={page === 1} onClick={() => turn(page - 1)}><Icon name="chevronLeft" />{t('Previous')}</button>
             {pageWindow(page, pages).map((n, i) => (n === 'gap' ? <span key={'gap' + i} className="gap" aria-hidden="true">…</span>
               : <button key={n} type="button" className="btn num" aria-label={t(`Page ${n}`)} aria-current={n === page ? 'page' : undefined} onClick={() => n !== page && turn(n)}>{num(n)}</button>))}
             <span className="pager-mobile small">{t(`Page ${page} of ${pages}`)}</span>
             <button type="button" className="btn" disabled={page === pages} onClick={() => turn(page + 1)}>{t('Next')}<Icon name="chevronRight" /></button>
-          </div>
-          <label className="pager-size small muted">{t('Rows per page')}
+          </div> : null}
+          {rows.length > PAGE_SIZES[0] ? <label className="pager-size small muted">{t('Rows per page')}
             <select value={size === Infinity ? 'all' : String(size)} onChange={(e) => { setStored(e.target.value); if (params.has('page')) go(1); }}>
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{num(n)}</option>)}
               <option value="all">{t('All')}</option>
             </select>
-          </label>
+          </label> : null}
         </nav>
       ) : null}
     </div>

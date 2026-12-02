@@ -23,6 +23,15 @@ const parseStop = (r: Record<string, unknown>): PriceStop => {
   if (r.stop === 'until' && typeof r.until === 'string' && DATE_RE.test(r.until)) return { stop: 'until', until: r.until };
   return {};
 };
+// The price has already met a price rule's target, so the rule fires at the next check (and every trading day unless it stops).
+export function alreadyTrue(rule: AlertRule, price: number | null | undefined, today: string): boolean {
+  if (!rule.enabled || price == null || !(price > 0)) return false;
+  if ((rule.type === 'price_above' || rule.type === 'price_below') && pastUntil(rule, today)) return false;
+  if (rule.type === 'price_above') return price >= rule.target;
+  if (rule.type === 'price_below') return price <= rule.target;
+  return false;
+}
+
 // A price rule whose end date has passed does nothing.
 export const pastUntil = (rule: PriceStop, today: string): boolean => rule.stop === 'until' && !!rule.until && today > rule.until;
 

@@ -562,6 +562,18 @@ export const BN: Record<string, string> = {
   'Invested': 'বিনিয়োগ', 'Profit / loss now': 'এখন লাভ / ক্ষতি', 'Profit / loss from sales': 'বিক্রি থেকে লাভ / ক্ষতি', 'Broker fees paid': 'দেওয়া ব্রোকার ফি',
   'Profit / loss with dividends': 'লভ্যাংশসহ লাভ / ক্ষতি', 'includes {d} cash dividends': '{d} নগদ লভ্যাংশসহ',
   '{p} on price + {d} cash dividends': 'দামে {p} + {d} নগদ লভ্যাংশ',
+  // Alert rules list: filters and the already-true badge
+  'Filter rules by company code': 'কোম্পানি কোড দিয়ে নিয়ম ছাঁকুন', 'Filter rules by type': 'ধরন দিয়ে নিয়ম ছাঁকুন', 'All rule types': 'সব ধরনের নিয়ম',
+  'No rules match these filters.': 'এই ফিল্টারে কোনো নিয়ম মেলেনি।',
+  'Already true — you get this alert at the next check': 'এখনই সত্য — পরের যাচাইয়ে অ্যালার্ট পাবেন', 'Already true — you get this alert every trading day': 'এখনই সত্য — প্রতি লেনদেন দিবসে অ্যালার্ট পাবেন', 'Company code, e.g. GP': 'কোম্পানি কোড, যেমন GP',
+  // Selling section and the sell group on Portfolio
+  'Selling: break-even after commission': 'বিক্রি: কমিশনের পর সমান-সমান দাম',
+  'Your cost includes the {p}% buy commission. The break-even price gets it back after the {p}% sell commission.': 'আপনার খরচে {p}% ক্রয় কমিশন ধরা আছে। সমান-সমান দামে বেচলে {p}% বিক্রয় কমিশনের পর সেই খরচ ফেরত আসে।',
+  'Your cost per share': 'প্রতি শেয়ারে আপনার খরচ', 'Break-even price': 'সমান-সমান দাম', 'Rise needed': 'দরকারি বৃদ্ধি', 'Cash back': 'হাতে আসবে', 'Reached': 'পৌঁছেছে',
+  'If you sold everything today': 'আজ সব বেচলে',
+  'Buy and sell commission both counted ({p}%). Profit / loss now above leaves out the sell commission.': 'ক্রয় ও বিক্রয় কমিশন দুটোই ধরা ({p}%)। উপরের "এখন লাভ / ক্ষতি" বিক্রয় কমিশন ধরে না।',
+  'Leaves out {n} without a live price.': 'লাইভ দাম নেই এমন {n}টি বাদ।', 'after ৳{f} sell commission': '৳{f} বিক্রয় কমিশনের পর',
+  'Profit / loss after selling': 'বেচার পর লাভ / ক্ষতি',
   'Break-even after the {f}% sell commission': '{f}% বিক্রয় কমিশনের পর সমান-সমান দাম', '{m} from the price now': 'এখনকার দাম থেকে {m}',
   '{w}% of your portfolio': 'আপনার পোর্টফোলিওর {w}%',
   '{w}% of your portfolio — above the {max}% line the planner uses': 'আপনার পোর্টফোলিওর {w}% — প্ল্যানার যে {max}% সীমা ধরে তার উপরে',
