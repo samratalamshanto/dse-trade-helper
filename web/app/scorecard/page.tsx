@@ -15,6 +15,9 @@ type Report = Scorecard & { note: string; rules?: RuleGrade[]; session?: null };
 const SMALL_SAMPLE = 30;
 // Until this many trading days of snapshots exist the % right figures and best/worst calls are hidden.
 const LABEL: Record<string, string> = { research: 'Passes the checks', caution: 'Caution', avoid: 'High risk' };
+// A difference that shows as 0.0% has no sign and no right/wrong mark.
+const flat = (x: number | null | undefined): boolean => x != null && fmt(x, 1).replace('-', '') === fmt(0, 1);
+const diff = (x: number | null | undefined): string => (flat(x) ? fmt(0, 1) + '%' : signed(x));
 const RIGHT_WHEN: Record<string, string> = { research: 'right when it beat DSEX', caution: 'right when it lagged DSEX', avoid: 'right when it lagged DSEX' };
 
 function CallList({ title, list }: { title: string; list: Grade[] }) {
@@ -28,8 +31,8 @@ function CallList({ title, list }: { title: string; list: Grade[] }) {
           <Link className="mono" href={'/c/' + encodeURIComponent(g.code)}><b>{g.code}</b></Link>
           <span className={'pill s-' + g.signal}>{t(LABEL[g.signal])}</span>
           <span className="small muted">{fmtDateLang(g.date, lang)}, after {days(g.horizon)}:</span>
-          <span className="mono">{signed(g.excess)} vs DSEX</span>
-          <span className="small muted">{t(g.right ? '✓ right' : '✗ wrong')}</span>
+          <span className="mono">{diff(g.excess)} vs DSEX</span>
+          {flat(g.excess) ? null : <span className="small muted">{t(g.right ? '✓ right' : '✗ wrong')}</span>}
         </li>))}</ul> : <p className="muted small"><Tr text="None yet." /></p>}
     </div>
   );
@@ -116,12 +119,12 @@ export default function ScorecardPage() {
                 <tbody>{HORIZONS.map((h) => {
                   const g = d.bySignal[s][h];
                   // Same rule as the old colour: a call is right when its average beat (research) or lagged (caution, high risk) DSEX.
-                  const right = tone(g.avgExcess == null ? null : g.avgExcess * (s === 'research' ? 1 : -1));
+                  const right = flat(g.avgExcess) ? '' : tone(g.avgExcess == null ? null : g.avgExcess * (s === 'research' ? 1 : -1));
                   return (
                     <tr key={h}>
                       <td>{days(h)}</td>
                       {!tooEarly ? <td className="n mono">{g.pctRight == null ? '—' : fmt(g.pctRight, 0) + '%'}</td> : null}
-                      <td className="n mono">{signed(g.avgExcess)}{right ? <> <span className="small muted">{t(right === 'up' ? '✓ right' : '✗ wrong')}</span></> : null}</td>
+                      <td className="n mono">{diff(g.avgExcess)}{right ? <> <span className="small muted">{t(right === 'up' ? '✓ right' : '✗ wrong')}</span></> : null}</td>
                       <td className="n mono">{g.n}</td>
                     </tr>
                   );
