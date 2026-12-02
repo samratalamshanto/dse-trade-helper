@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Tr } from '@/components/Tr';
+import { CompanyCode } from '@/components/CompanyCode';
 import { useLang } from '@/components/i18n';
 import { useApp } from '@/components/AppProvider';
 import { fmt, marketState, sectorName, signed, tone } from '@/components/format';
@@ -19,7 +20,7 @@ export function CompanyCard({ r }: { r: CompanyRow }) {
   return (
     <Link className="panel card" href={'/c/' + encodeURIComponent(r.code)}>
       <div className="top">
-        <div><b className="mono">{r.code}</b><div className="small muted">{r.name}</div></div>
+        <div><b className="mono"><CompanyCode code={r.code} category={r.category} board={r.board} /></b><div className="small muted">{r.name}</div></div>
         <div style={{ textAlign: 'right' }}><div className="score mono">{r.score}</div><div className="small muted">{t('score')}</div></div>
       </div>
       <div className="bar"><i style={{ width: `${r.score}%` }} /></div>

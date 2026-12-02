@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { useApi } from '@/components/AppProvider';
 import { ChangeText } from '@/components/CompanyCard';
+import { CompanyCode } from '@/components/CompanyCode';
 import { LastBuy } from '@/components/LastBuy';
 import { Tr } from '@/components/Tr';
 import { useWatchlist } from '@/components/Watchlist';
@@ -35,7 +36,7 @@ export function MyStocks({ exclude = NONE }: { exclude?: string[] }) {
         const r = byCode[code], dv = divByCode[code];
         return (
           <li key={code}>
-            <span><Link href={'/c/' + encodeURIComponent(code)} className="mono"><b>{code}</b></Link>{r ? <span className="mono small"> ৳{fmt(r.price)}</span> : null}</span>
+            <span><Link href={'/c/' + encodeURIComponent(code)} className="mono"><b><CompanyCode code={code} category={r?.category} board={r?.board} /></b></Link>{r ? <span className="mono small"> ৳{fmt(r.price)}</span> : null}</span>
             <span className="my-stock-facts">
               {r ? <span className="mono small"><ChangeText pct={r.changePct} /></span> : <span className="small muted">{data ? <Tr text="not in the DSE list" /> : '…'}</span>}
               {r ? <SignalPill signal={r.signal as Signal} href={'/c/' + encodeURIComponent(code)} missed={r.missed} /> : null}

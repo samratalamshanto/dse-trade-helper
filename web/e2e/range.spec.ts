@@ -47,7 +47,8 @@ const HOLDINGS_RESP = {
 const rows = (page: import('@playwright/test').Page) => page.locator('table.cards tbody tr');
 const codes = async (page: import('@playwright/test').Page) => {
   const cells = await rows(page).locator('td:first-child b.mono').allInnerTexts();
-  return cells.map((c) => c.trim());
+  // The cell shows "CODE[A] PUBLIC"; keep the code.
+  return cells.map((c) => c.trim().split('[')[0]);
 };
 
 test.describe('/range', () => {

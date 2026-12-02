@@ -15,7 +15,7 @@ test('company page: Facts block with four tiles and the not-advice line', async 
 test('watchlist: 6 months and What changed cells on each row', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('watchlist', JSON.stringify(['GP'])));
   await page.goto('/watchlist');
-  const row = page.locator('table.cards tbody tr').filter({ has: page.getByRole('link', { name: 'GP', exact: true }) });
+  const row = page.locator('table.cards tbody tr').filter({ has: page.getByRole('link', { name: /^GP(\[\w\])?( PUBLIC)?$/ }) });
   await expect(row.locator('td[data-label="6-month change"]')).toContainText(/^[+−]?\d+%/);
   await expect(row.locator('td[data-label="What changed"]')).toContainText(/Dividend|Sponsors|Nothing new/);
 });

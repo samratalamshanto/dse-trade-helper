@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { fmt } from '@/components/format';
 import { useLang } from '@/components/i18n';
 import type { SellNow } from '@/lib/sell-now';
@@ -25,6 +26,7 @@ export function SellCards({ totals, pct }: { totals: SellTotals; pct: number }) 
 // One row a held code: the price that gets its cost back after both commissions, and what selling all of it now returns.
 export function SellSection({ rows, pct }: { rows: SellNow[]; pct: number }) {
   const { t } = useLang();
+  const info = useCodeInfo();
   if (!rows.length) return null;
   return (
     <section className={`panel table-wrap ${css.section}`} aria-labelledby="sell-now-h">
@@ -34,7 +36,7 @@ export function SellSection({ rows, pct }: { rows: SellNow[]; pct: number }) {
         <thead><tr><th>{t('Code')}</th><th className="n">{t('Shares')}</th><th className="n">{t('Your cost per share')}</th><th className="n">{t('Break-even price')}</th><th className="n">{t('Price now')}</th><th className="n">{t('Rise needed')}</th><th className="n">{t('Cash back')}</th><th className="n">{t('Profit / loss')}</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.code}>
-            <td><Link href={`/c/${encodeURIComponent(r.code)}`}><b>{r.code}</b></Link></td>
+            <td><Link href={`/c/${encodeURIComponent(r.code)}`}><b><CompanyCode code={r.code} {...info(r.code)} /></b></Link></td>
             <td className="n" data-label={t('Shares')}>{r.shares}</td>
             <td className="n" data-label={t('Your cost per share')}>৳{fmt(r.cost)}</td>
             <td className="n" data-label={t('Break-even price')}><b>৳{fmt(r.breakEven)}</b></td>

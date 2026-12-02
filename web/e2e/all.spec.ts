@@ -143,8 +143,7 @@ test('/all pages the list: next page, ?page=2, a filter goes back to page 1, row
   if (info.project.name === 'phone') await expect(pager.getByText(/^Page 2 of \d+$/)).toBeVisible();
   else await expect(pager.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
   // A filter change starts again at page 1.
-  if (info.project.name === 'phone') await page.getByRole('button', { name: /^Filters/ }).click();
-  await page.getByLabel('Category', { exact: true }).selectOption('A');
+  await page.getByRole('group', { name: 'Category:' }).getByRole('button', { name: 'A', exact: true }).click();
   await expect(page).toHaveURL(/cat=A/);
   await expect(page).not.toHaveURL(/page=/);
   // Junk and out-of-range pages clamp.

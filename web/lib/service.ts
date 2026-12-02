@@ -119,6 +119,12 @@ const recordDividendFields = (d: RecordDividend | null) => ({
   recordDate: d?.recordDate ?? null, recordCashPct: d?.cashPct ?? null, recordStockPct: d?.stockPct ?? null, recordCashPerShare: d?.cashPerShare ?? null,
 });
 
+// Board ("PUBLIC", "SME", ...) and today's trades, volume and value; DSE clears the counts before the open, so 0 trades gives nulls.
+export const todayActivity = (p: SnapshotRow | undefined) => {
+  const traded = !!p && p.trades > 0;
+  return { board: p?.board || null, trades: traded ? p.trades : null, volume: traded ? p.volume : null, valueMn: traded ? p.value : null };
+};
+
 async function buildCompanyList() {
   const dsexLoad = dsexHistory().catch((e: unknown) => { console.warn('DSEX history not available; stock facts show without DSEX', e); return []; });
   const live: Live = await livePrices().catch(() => ({}));
@@ -131,6 +137,7 @@ async function buildCompanyList() {
     const a = analyze(c, medians[c.sector]);
     return {
       code: c.code, name: c.name, sector: c.sector, category: c.category, price: c.price, changePct: c.changePct,
+      ...todayActivity(live[c.code]),
       signal: a.signal, score: a.score, quality: a.quality, notRated: a.notRated, fraud: a.fraud.level, flags: a.fraud.flags.map((f) => f.title),
       missed: a.checks.filter((x) => !x.ok).map((x) => x.label).slice(0, 3),
       pass: a.checks.filter((x) => x.ok).map((x) => x.key),

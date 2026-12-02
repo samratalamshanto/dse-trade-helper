@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { Icon, SignalPill, type Signal } from '@/components/ui';
 import { useLang } from '@/components/i18n';
 import { searchCompanies } from '@/lib/company-search';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
 export interface SearchCompany { code: string; name: string; signal?: string }
 
@@ -25,6 +26,7 @@ export function CompanySearch({ companies, value, onChange, onPick, label, place
   const box = useRef<HTMLDivElement>(null);
   const uid = useId();
 
+  const info = useCodeInfo();
   const hits = useMemo(() => searchCompanies(value, companies), [value, companies]);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export function CompanySearch({ companies, value, onChange, onPick, label, place
               className={i === hi ? 'hl' : ''}
               onMouseDown={(e) => { e.preventDefault(); pick(c.code); }}>
               <span>
-                <b className="mono">{c.code}</b>{' '}
+                <b className="mono"><CompanyCode code={c.code} {...info(c.code)} /></b>{' '}
                 <span className="small muted">{c.name}</span>
               </span>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

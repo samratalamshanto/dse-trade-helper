@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useApi } from '@/components/AppProvider';
 import { ChangeText } from '@/components/CompanyCard';
+import { CompanyCode } from '@/components/CompanyCode';
 import { HeaderStats, Overview, RangeBar52 } from '@/components/company/Overview';
 import { Dividends } from '@/components/company/Dividends';
 import { Financials } from '@/components/company/Financials';
@@ -83,7 +84,7 @@ export function CompanyView({ code }: { code: string }) {
     <>
       <div className="panel hero">
         <div className="hero-top">
-          <div className="hero-name"><h1 title={c.name}>{c.name}</h1><div className="muted mono small">{c.code} · {t(sectorName(c.sector))} · {t('Category')} {c.category} · {t('Listed')} {c.listingYear}</div>
+          <div className="hero-name"><h1 title={c.name}>{c.name}</h1><div className="muted mono small"><CompanyCode code={c.code} category={c.category} board={list?.rows.find((r) => r.code === c.code)?.board} /> · {t(sectorName(c.sector))} · {t('Listed')} {c.listingYear}</div>
             {catText ? <div className={`small ${c.category === 'Z' ? 't-bad' : 'muted'}`}>{t(catText)}</div> : null}
             <CategoryChangeLine code={c.code} />
             <div className="hero-actions"><WatchButton code={c.code} withText /><Link className="btn" href={'/compare?codes=' + encodeURIComponent(c.code)}>{t('Compare with others')}</Link></div></div>

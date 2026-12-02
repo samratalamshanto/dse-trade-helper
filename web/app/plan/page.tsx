@@ -12,6 +12,7 @@ import type { CompanyDetail, Dashboard } from '@/lib/service';
 import { Tr } from '@/components/Tr';
 import { useLang } from '@/components/i18n';
 import { scrollFade } from '@/components/scroll-fade';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
 const SECTIONS = [['start', 'First steps'], ['risks', 'Risks'], ['market', 'Market'], ['companies', 'Example companies'], ['ranking', 'Ranking'], ['portfolio', 'Example portfolio'], ['growth', 'Growth'], ['research', 'Research list']] as const;
 const SECTION_OFFSET = 90;
@@ -45,6 +46,7 @@ function PlanCard({ p, colors }: { p: PlanCompany; colors: Colors | null }) {
   const { data: d } = useApi<CompanyDetail>('/api/company/' + encodeURIComponent(p.code));
   const [view, setView] = useState<'fin' | 'price'>('fin');
   const { t } = useLang();
+  const info = useCodeInfo();
   const m = d?.analysis.metrics;
   const sets = Object.entries(p.series);
   const palette = colors ? [colors['--accent'], colors['--up'], colors['--warn']] : [];
@@ -52,7 +54,7 @@ function PlanCard({ p, colors }: { p: PlanCompany; colors: Colors | null }) {
     <div className="panel">
       <div className="co-head">
         <div><span className={`pill ${p.good ? 's-research' : 's-caution'}`}>{p.verdict}</span>
-          <div className="co-name" style={{ marginTop: 8 }}>{p.name}</div><div className="co-sub mono">{p.code} · {p.sector} · DSE</div></div>
+          <div className="co-name" style={{ marginTop: 8 }}>{p.name}</div><div className="co-sub mono"><CompanyCode code={p.code} {...info(p.code)} /> · {p.sector} · DSE</div></div>
         <div style={{ textAlign: 'right' }}><div className="mono" style={{ fontSize: 28, fontWeight: 600 }}>{d ? '৳' + fmt(d.company.price) : '—'}</div>
           <div className="mono small">{d ? <ChangeText pct={d.company.changePct} suffix=" today" /> : null}</div></div>
       </div>
@@ -86,6 +88,7 @@ function PlanCard({ p, colors }: { p: PlanCompany; colors: Colors | null }) {
 
 export default function PlanPage() {
   const { t, lang } = useLang();
+  const info = useCodeInfo();
   const colors = useChartColors();
   const active = useActiveSection();
   const { data: dash } = useApi<Dashboard>('/api/dashboard');
@@ -146,7 +149,7 @@ export default function PlanPage() {
       <h2 id="ranking"><Tr text="Overall comparison and ranking" /></h2>
       <div className="panel table-wrap"><table>
         <thead><tr><th>Company</th><th>Earnings trend</th><th>Assessment</th></tr></thead>
-        <tbody>{PLAN_COMPANIES.map((p) => <tr key={p.code}><td><b className="mono">{p.code}</b><div className="small">{p.name}</div></td><td>{p.trend}</td>
+        <tbody>{PLAN_COMPANIES.map((p) => <tr key={p.code}><td><b className="mono"><CompanyCode code={p.code} {...info(p.code)} /></b><div className="small">{p.name}</div></td><td>{p.trend}</td>
           <td><span className={`pill ${p.good ? 's-research' : 's-caution'}`}>{p.verdict}</span></td></tr>)}</tbody>
       </table><p className="small muted">These are first fundamental checks, not full buy ratings. Check the latest quarterly cash flows, loan quality, regulatory disclosures and management risks before a final decision.</p></div>
 
@@ -204,6 +207,7 @@ function SharesAtPrice({ code, amount }: { code: string; amount: number }) {
 }
 
 function ResearchItem({ code }: { code: string }) {
+  const info = useCodeInfo();
   const [done, setDone] = usePersistentFlag('research-' + code);
-  return <div className="check"><input type="checkbox" id={'r-' + code} checked={done} onChange={(e) => setDone(e.target.checked)} /><label htmlFor={'r-' + code} className="mono">{code}</label></div>;
+  return <div className="check"><input type="checkbox" id={'r-' + code} checked={done} onChange={(e) => setDone(e.target.checked)} /><label htmlFor={'r-' + code} className="mono"><CompanyCode code={code} {...info(code)} /></label></div>;
 }

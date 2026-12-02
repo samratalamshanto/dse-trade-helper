@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui';
 import { fmt, fmtDateLang, signed, tone } from '@/components/format';
 import { GRADED_SIGNALS, HORIZONS, RULE_HORIZON, RULE_MIN_GRADED, SCORECARD_MIN_DAYS, ruleTooEarly, scorecardTooEarly, weakestGroup, type Grade, type Group, type RuleGrade, type Scorecard } from '@/lib/scorecard';
 import { CHECK_LABELS } from '@/lib/check-keys';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
 type Report = Scorecard & { note: string; rules?: RuleGrade[]; session?: null };
 
@@ -22,13 +23,14 @@ const RIGHT_WHEN: Record<string, string> = { research: 'right when it beat DSEX'
 
 function CallList({ title, list }: { title: string; list: Grade[] }) {
   const { t, lang } = useLang();
+  const info = useCodeInfo();
   const days = (h: number) => `${h} ${t(h === 1 ? 'trading day' : 'trading days')}`;
   return (
     <div className="panel">
       <h2><Tr text={title} /></h2>
       {list.length ? <ul className="today-list">{list.map((g) => (
         <li key={g.code + g.date} className="check">
-          <Link className="mono" href={'/c/' + encodeURIComponent(g.code)}><b>{g.code}</b></Link>
+          <Link className="mono" href={'/c/' + encodeURIComponent(g.code)}><b><CompanyCode code={g.code} {...info(g.code)} /></b></Link>
           <span className={'pill s-' + g.signal}>{t(LABEL[g.signal])}</span>
           <span className="small muted">{fmtDateLang(g.date, lang)}, after {days(g.horizon)}:</span>
           <span className="mono">{diff(g.excess)} vs DSEX</span>

@@ -4,6 +4,7 @@ import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useMode } from '@/components/portfolio-store';
 import Link from 'next/link';
 import { Tr } from '@/components/Tr';
+import { CompanyCode } from '@/components/CompanyCode';
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/components/AppProvider';
 import { ChangeText } from '@/components/CompanyCard';
@@ -115,8 +116,9 @@ export default function WatchlistPage() {
             return (
               <tr key={code} onClick={() => router.push('/c/' + encodeURIComponent(code))}>
                 <td><div className="co-cell"><WatchButton code={code} /><div>
-                  <a className="mono" href={'/c/' + encodeURIComponent(code)} onClick={(e) => e.stopPropagation()}><b>{code}</b></a>
-                  <div className="small muted">{r ? `${r.name} · ${t(sectorName(r.sector))} · ${t('Cat')}\u00a0${r.category}` : t(data ? 'Not in the latest DSE list' : 'Loading…')}</div>
+                  <a className="mono" href={'/c/' + encodeURIComponent(code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={code} category={r?.category} board={r?.board} /></b></a>
+                  <div className="small muted">{r ? `${r.name} · ${t(sectorName(r.sector))}` : t(data ? 'Not in the latest DSE list' : 'Loading…')}</div>
+                  {r?.trades != null ? <div className="small muted">{t('Trd')} {fmt(r.trades, 0)} | {t('Vol')} {fmt(r.volume, 0)} | {t('Val')} {fmt(r.valueMn, 2)} mn</div> : null}
                   <CategoryChangePill code={code} />
                   <div className="small" onClick={(e) => e.stopPropagation()}>
                     <a href={'/alerts?type=price_below&code=' + encodeURIComponent(code)} className="muted">{t('Alert if it falls')}</a>

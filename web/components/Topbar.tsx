@@ -8,6 +8,7 @@ import { useStoredValue } from '@/components/useStored';
 import { bnDigits, LangToggle, useLang } from '@/components/i18n';
 import { Icon, SignalPill, type Signal } from '@/components/ui';
 import type { CompanyRow } from '@/lib/service';
+import { CompanyCode } from '@/components/CompanyCode';
 import type { MarketSession } from '@/lib/dse';
 
 const SEARCH_LIMIT = 8;
@@ -60,7 +61,7 @@ function Search() {
           {hits.length ? hits.map((c, i) => (
             <a key={c.code} id={`suggest-opt-${i}`} role="option" aria-selected={i === hi} className={i === hi ? 'hl' : ''} href={'/c/' + encodeURIComponent(c.code)}
               onClick={(e) => { e.preventDefault(); go(c.code); }}>
-              <span><b className="mono">{c.code}</b> <span className="small muted">{byCode[c.code]?.name || ''}</span></span>
+              <span><b className="mono"><CompanyCode code={c.code} category={byCode[c.code]?.category} board={byCode[c.code]?.board} /></b> <span className="small muted">{byCode[c.code]?.name || ''}</span></span>
               {byCode[c.code] ? <SignalPill signal={byCode[c.code].signal as Signal} /> : <span className="small muted">{c.sector}</span>}
             </a>
           )) : <div className="empty small">{t('No match')}</div>}

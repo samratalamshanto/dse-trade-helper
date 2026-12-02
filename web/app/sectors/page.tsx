@@ -11,6 +11,7 @@ import { useLang } from '@/components/i18n';
 import { Info, SIGNALS, Skeleton, type Signal } from '@/components/ui';
 import type { CompanyRow } from '@/lib/service';
 import type { MarketSession } from '@/lib/dse';
+import { CompanyCode } from '@/components/CompanyCode';
 
 interface Companies { rows: CompanyRow[]; medians: Record<string, number | null>; session: MarketSession | null }
 const KEYS = Object.keys(SIGNALS) as Signal[];
@@ -53,7 +54,7 @@ export default function SectorsPage() {
       <div className="grid g3">{shown.map((s) => (
         <section key={s.sector} className="panel sector-card" aria-label={sectorName(s.sector)}>
           <div className="sector-head"><h2 className="h3">{sectorName(s.sector)}</h2><span className="small muted">{s.rows.length} companies</span></div>
-          {s.found.length ? <p className="small"><Tr text="Has" />: {s.found.slice(0, TOP).map((r, i) => <span key={r.code}>{i ? ', ' : ''}<Link href={'/c/' + encodeURIComponent(r.code)} className="mono">{r.code}</Link></span>)}</p> : null}
+          {s.found.length ? <p className="small"><Tr text="Has" />: {s.found.slice(0, TOP).map((r, i) => <span key={r.code}>{i ? ', ' : ''}<Link href={'/c/' + encodeURIComponent(r.code)} className="mono"><CompanyCode code={r.code} category={r.category} board={r.board} /></Link></span>)}</p> : null}
           <div className="grid g2 sector-stats">
             <div><div className="small muted"><Tr text="Median P/E" /></div><div className="mono stat">{fmt(s.medianPe, 1)}</div></div>
             <div><div className="small muted"><Tr text="Average move (latest session)" /></div><div className={`mono stat ${tone(s.avgMove)}`}>{signed(s.avgMove, 2)}</div></div>
@@ -63,7 +64,7 @@ export default function SectorsPage() {
           </div>
           <div className="small muted signal-legend">{KEYS.filter((k) => s.counts[k]).map((k, i) => <span key={k}>{i ? ' · ' : ''}<i className={`seg-${k}`} aria-hidden="true" />{s.counts[k]} {k === 'research' && s.counts[k] !== 1 ? t('pass the checks') : t(SIGNALS[k].label).toLowerCase()}</span>)}</div>
           {s.top.length ? <><div className="small muted" style={{ marginTop: 10 }}><Tr text="Highest scores" /></div>
-            <ol className="sector-top">{s.top.map((r) => <li key={r.code}><Link href={'/c/' + encodeURIComponent(r.code)} className="mono">{r.code}</Link><span className="mono small muted">{r.score}</span></li>)}</ol></> : null}
+            <ol className="sector-top">{s.top.map((r) => <li key={r.code}><Link href={'/c/' + encodeURIComponent(r.code)} className="mono"><CompanyCode code={r.code} category={r.category} board={r.board} /></Link><span className="mono small muted">{r.score}</span></li>)}</ol></> : null}
           <Link className="small" href={'/all?sector=' + encodeURIComponent(s.sector)}>All {s.rows.length} companies →</Link>
         </section>
       ))}</div>

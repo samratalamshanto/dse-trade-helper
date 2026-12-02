@@ -115,3 +115,9 @@ export function scoreRefs(scores: readonly (number | null | undefined)[]): { med
   const q = (p: number) => { const i = (s.length - 1) * p, lo = Math.floor(i); return Math.round(s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo)); };
   return { median: q(0.5), top25: q(0.75) };
 }
+
+// "GP[A]"; a missing category gives the code alone, never "GP[undefined]".
+export const codeWithCategory = (code: string, category: string | null | undefined): string => (category ? `${code}[${category}]` : code);
+
+// The DSE board (PUBLIC, SME, ATB, ...) as a label; a missing board gives none.
+export const boardLabel = (board: string | null | undefined): string => board?.trim() || '';

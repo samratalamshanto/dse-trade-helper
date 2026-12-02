@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { fmt, fmtDate, fmtDateLang } from '@/components/format';
+import { codeWithCategory, fmt, fmtDate, fmtDateLang } from '@/components/format';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { dhakaToday } from '@/lib/dhaka';
 import { Icon, RetryNote, SignalPill, Skeleton, type Signal } from '@/components/ui';
 import { CheckBadge, type TradesList as List } from '@/components/trades-client';
@@ -55,6 +56,7 @@ export default function PortfolioPage() {
   const browserData = useBrowserData();
   const browserTrades = browserData.trades.good;
   const { t: tr, lang } = useLang();
+  const info = useCodeInfo();
   const keyStopped = useKeyStopped();
   // Settings opens by itself when the Sheet panel inside needs the user (same test as SyncPanel's "pending").
   const settingsNeeded = keyStopped || (sheet && (browserTrades.length + browserData.plans.good.length > 0 || browserData.hasLimits));
@@ -298,7 +300,7 @@ export default function PortfolioPage() {
             const co = companies.find((x) => x.code === h.code);
             return (
               <Fragment key={h.code}>
-                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link> <CategoryChangePill code={h.code} /> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
+                <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b><CompanyCode code={h.code} {...info(h.code)} /></b></Link> <CategoryChangePill code={h.code} /> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
                   <td className="n" data-label={tr('Price now')}>{h.price == null ? '—' : `৳${fmt(h.price)}`}</td><td className="n" data-label={tr('Value')}>{h.value == null ? '—' : `৳${fmt(h.value)}`}</td><td className={`n ${tone(h.unrealised)}`} data-label={tr('Profit / loss')}>{signed(h.unrealised)}</td>
                   <td data-label={tr('52-wk')}><RangeCell price={h.price} low={co?.weekLow52 ?? null} high={co?.weekHigh52 ?? null} /></td>
                   <StockFactCells facts={co?.facts} swing />
@@ -318,7 +320,7 @@ export default function PortfolioPage() {
               </Fragment>
             );
           })}</tbody></table><StockFactsNote /></>}
-        {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b>{h.code}</b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
+        {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b><CompanyCode code={h.code} {...info(h.code)} /></b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
         </div>
       ) : null}
       <SellSection rows={sellRows} pct={sellFeePct} />
@@ -353,7 +355,7 @@ export default function PortfolioPage() {
         {preview ? (
           <div className={css.section}>
             <p><b>{fmtDateLang(preview.result.date, lang)}</b>: {tr(`${preview.result.added.length} to add, ${preview.result.skipped.length} already in your trades.`)}</p>
-            <ul>{preview.result.added.map((t, i) => <li key={`${i}-${t.code}-${t.side}`}><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{t.side}</span> {t.quantity} {t.code} @ ৳{fmt(t.price)}{t.commission != null ? <span className="muted"> + {tr(`৳${fmt(t.commission)} commission`)}</span> : null}</li>)}</ul>
+            <ul>{preview.result.added.map((t, i) => <li key={`${i}-${t.code}-${t.side}`}><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{t.side}</span> {t.quantity} <CompanyCode code={t.code} {...info(t.code)} /> @ ৳{fmt(t.price)}{t.commission != null ? <span className="muted"> + {tr(`৳${fmt(t.commission)} commission`)}</span> : null}</li>)}</ul>
             {preview.result.errors.map((e) => <p key={e} className={css.error}>{e}</p>)}
             {preview.result.added.length ? (
               <div className={css.actions}>
@@ -374,7 +376,7 @@ export default function PortfolioPage() {
           {sellPick ? (
             <label>{tr('Code')}<select value={form.code} onChange={(e) => setCode(e.target.value)} required disabled={!held.length}>
               {held.length ? <option value="">{tr('Pick a share you hold')}</option> : <option value="">{tr('None held')}</option>}
-              {held.map((h) => <option key={h.code} value={h.code}>{tr(`${h.code} — ${h.shares} held`)}</option>)}
+              {held.map((h) => <option key={h.code} value={h.code}>{tr(`${codeWithCategory(h.code, info(h.code).category)} — ${h.shares} held`)}</option>)}
             </select></label>
           ) : (
             <div className={css.field}><label>{tr('Code')}<input list="trade-codes" value={form.code} onChange={(e) => setCode(e.target.value)} placeholder={tr('e.g. GP')} required aria-describedby={unknownCode ? 'bad-code' : undefined} /></label>
@@ -407,7 +409,7 @@ export default function PortfolioPage() {
         {data?.trades.length ? (
           <Paged rows={data.trades} resetKey={account}>{(pageRows) => <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th /></tr></thead>
             <tbody>{pageRows.map((t) => (
-              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
+              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b><CompanyCode code={t.code} {...info(t.code)} /></b></td>
                 <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td>
                 <td className={css.actions}>
                   <button className="link-btn" type="button" aria-label={`Edit ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => { setFormNote(null); setListError(null); setEditing(t.id); setPriceCode(t.code); setForm({ date: t.date, code: t.code, side: t.side, quantity: String(t.quantity), price: String(t.price), commission: t.commission == null ? '' : String(t.commission), note: t.note }); openAdd(); }}>{tr('Edit')}</button>

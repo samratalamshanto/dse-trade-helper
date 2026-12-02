@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Tr } from '@/components/Tr';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { CompanyTabs } from '@/components/CompanyTabs';
 import { bnDate, useLang } from '@/components/i18n';
 import { useState, useSyncExternalStore } from 'react';
@@ -12,6 +13,7 @@ import { compareNullsLast, fmt, fmtDateLang, monthName, pctNum, sectorName } fro
 import { FraudPill, Info, RetryNote, Skeleton, type FraudLevel } from '@/components/ui';
 import { PillPopover } from '@/components/PillPopover';
 import { FilterBox, matchesText } from '@/components/FilterBox';
+import { CategoryFilter } from '@/components/CategoryFilter';
 import type { CalendarRow, dividendCalendar } from '@/lib/service';
 import { checksOf, ValueCells } from '@/components/DividendValue';
 import { daysUntil, passCount } from '@/lib/dividend-checks';
@@ -19,11 +21,11 @@ import { Paged } from '@/components/Pager';
 
 type Calendar = Awaited<ReturnType<typeof dividendCalendar>>;
 
-function CompanyCell({ r }: { r: CalendarRow }) {
+function CompanyCell({ r, board }: { r: CalendarRow; board?: string | null }) {
   const { t } = useLang();
   return (
-    <td><b className="mono">{r.code}</b> {r.fraud !== 'clean' ? <FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} /> : null}
-      <div className="small muted">{r.name}{r.sector ? ' · ' + t(sectorName(r.sector)) : ''} · {t('Cat')} {r.category}</div></td>
+    <td><b className="mono"><CompanyCode code={r.code} category={r.category} board={board} /></b> {r.fraud !== 'clean' ? <FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} /> : null}
+      <div className="small muted">{r.name}{r.sector ? ' · ' + t(sectorName(r.sector)) : ''}</div></td>
   );
 }
 
@@ -83,6 +85,8 @@ export default function DividendsPage() {
   const [goodOnly, setGoodOnly] = useState(false);
   const [cleanOnly, setCleanOnly] = useState(false);
   const [q, setQ] = useState('');
+  const [cat, setCat] = useState('');
+  const info = useCodeInfo();
   // Title and tabs stay on screen while the data loads, so a tab change does not look like a page reload.
   const head = <><h1><Tr text="Dividends" /></h1><CompanyTabs /></>;
   if (error && !d) return <>{head}<RetryNote busy={loading} onRetry={() => refresh()}>{t('Could not load the dividend calendar')}: {t(error)}</RetryNote></>;
@@ -95,7 +99,7 @@ export default function DividendsPage() {
   // The default sort lists companies without a warning sign first; a column the user picks sorts by that column only.
   const order = (rows: CalendarRow[]) => (sort.key ? rows.sort((a, b) => (byDefault ? Number(a.fraud !== 'clean') - Number(b.fraud !== 'clean') : 0) || compareNullsLast(get(a, sort.key), get(b, sort.key), sort.dir)) : rows);
   const pastCount = d.upcoming.filter((r) => isTooLate(r, d.today)).length;
-  const hit = (r: CalendarRow) => matchesText(q, r.code, r.name) && (!goodOnly || r.signal === 'research') && (!cleanOnly || r.fraud === 'clean');
+  const hit = (r: CalendarRow) => matchesText(q, r.code, r.name) && (!goodOnly || r.signal === 'research') && (!cleanOnly || r.fraud === 'clean') && (!cat || r.category === cat);
   const lists: Record<Tab, CalendarRow[]> = {
     upcoming: d.upcoming.filter((r) => hit(r) && (showPast || !isTooLate(r, d.today)) && (!soon || (daysUntil(d.today, r.recordDate) ?? Infinity) <= SOON_DAYS)),
     declared: d.recent.filter(hit),
@@ -105,7 +109,7 @@ export default function DividendsPage() {
   const rows = order([...lists[tab]]).slice(0, tab === 'expected' ? EXPECTED_MAX : undefined);
   const cols = COLS[tab];
   const open = (code: string) => router.push('/c/' + encodeURIComponent(code));
-  const empty = (text: string) => <tr><td colSpan={cols.length} className="empty">{q ? <Tr text="No company matches the search." /> : goodOnly || cleanOnly ? <Tr text="No company matches these filters." /> : t(text)}</td></tr>;
+  const empty = (text: string) => <tr><td colSpan={cols.length} className="empty">{q ? <Tr text="No company matches the search." /> : goodOnly || cleanOnly || cat ? <Tr text="No company matches these filters." /> : t(text)}</td></tr>;
 
   return (
     <>
@@ -121,6 +125,7 @@ export default function DividendsPage() {
         <label className="check small"><input type="checkbox" checked={cleanOnly} onChange={(e) => setCleanOnly(e.target.checked)} />
           <span><Tr text="No warning sign" /></span></label>
       </div>
+      <CategoryFilter value={cat} onChange={setCat} />
       <nav className="tabs" aria-label={t('Sections')}>
         {TABS.map(([k, l]) => (
           <a key={k} href={'#' + k} className="tab-link" aria-current={tab === k ? 'location' : undefined}>
@@ -149,20 +154,20 @@ export default function DividendsPage() {
           <button type="button" className="btn" disabled={!sort.key} onClick={() => setSort({ ...sort, dir: -sort.dir })}>{sort.dir > 0 ? t('Low to high') : t('High to low')}</button>
         </div>
         {tab === 'upcoming' ? <p className="muted small"><Tr text="On DSE the price usually drops by about the dividend after the record date." /></p> : null}
-        <Paged rows={rows} className="panel" resetKey={[tab, q, goodOnly, cleanOnly, showPast, soon, sort.key, sort.dir].join('|')}>{(pageRows) => <table className="cards div-value">
+        <Paged rows={rows} className="panel" resetKey={[tab, q, goodOnly, cleanOnly, cat, showPast, soon, sort.key, sort.dir].join('|')}>{(pageRows) => <table className="cards div-value">
           <thead><tr>{cols.map(([k, l, n]) => <SortHeader key={k} k={k} label={l} sort={sort} onSort={onSort} numeric={n} />)}</tr></thead>
           <tbody>
             {tab === 'upcoming' ? (pageRows.length ? pageRows.map((r) => (
-              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} />
+              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} board={info(r.code).board} /><DividendCell r={r} />
                 <td data-label={t('Cash / share')} className="n mono">{r.cashPerShare != null ? '৳' + fmt(r.cashPerShare) : '—'}</td><YieldCell r={r} />
                 <td data-label={t('Last day to buy')}><LastBuy r={r} /></td><RecordCell r={r} today={d.today} /><ValueCells r={r} upcoming /></tr>
             )) : empty('No dividend you can still buy for. Tick the box above to see the ones that closed.')) : null}
             {tab === 'declared' ? (pageRows.length ? pageRows.map((r) => (
-              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} /><YieldCell r={r} />
+              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} board={info(r.code).board} /><DividendCell r={r} /><YieldCell r={r} />
                 <td data-label={t('Announced')} className="mono">{fmtDateLang(r.announced, lang)}</td><td data-label={t('Record date')} className="mono">{fmtDateLang(r.recordDate, lang)}</td><ValueCells r={r} /></tr>
             )) : empty('None.')) : null}
             {tab === 'expected' ? (pageRows.length ? pageRows.map((r) => (
-              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} /><DividendCell r={r} /><YieldCell r={r} />
+              <tr key={r.code} onClick={() => open(r.code)}><CompanyCell r={r} board={info(r.code).board} /><DividendCell r={r} /><YieldCell r={r} />
                 <td data-label={t('Expected')}>{lang === 'bn' ? bnDate(monthName(r.nextExpected)) ?? monthName(r.nextExpected) : monthName(r.nextExpected)}{r.regular ? <> <PillPopover className="pill s-research" pill={<Tr text="regular" />} meaning="The last two dividends were announced within about 6 weeks of the same date, so the expected month is a fair guess." /></> : null}</td>
                 <ValueCells r={r} /></tr>
             )) : empty('None yet.')) : null}

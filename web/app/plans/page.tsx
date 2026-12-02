@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { fmt, fmtDate } from '@/components/format';
+import { codeWithCategory, fmt, fmtDate } from '@/components/format';
 import { deletePlan, dropRefusedKey, listPlans, savePlan, unpricedPlans, useMode } from '@/components/portfolio-store';
 import { RetryNote } from '@/components/ui';
 import { answeredMessage } from '@/components/read-answer';
@@ -13,6 +13,7 @@ import css from '@/components/planner/planner.module.css';
 import type { PlanStatus, SavedPlan } from '@/lib/plans';
 import { Tr } from '@/components/Tr';
 import { KeyStoppedNote, UnreadableNote } from '@/components/portfolio/MyData';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
 const STATUS_WORD: Record<PlanStatus['status'], string> = { reached: 'Target reached', waiting: 'Waiting', expired: 'Expired', done: 'Done', cancelled: 'Cancelled' };
 
@@ -29,6 +30,7 @@ function statusWord(p: LivePlan): string {
 
 export default function PlansPage() {
   const { mode, ready } = useMode();
+  const info = useCodeInfo();
   const [data, setData] = useState<PlansList | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The last plans stay on screen when a reload fails; this shows the Retry beside them. '' = no answer, else the server's message.
@@ -66,7 +68,7 @@ export default function PlansPage() {
     try { await work(); } catch (err) { setError(err instanceof Error ? err.message : failed); setBusy(false); }
   };
   const remove = (p: LivePlan) => {
-    if (!window.confirm(`Delete the ${p.code} plan for ${p.quantity} shares?`)) return;
+    if (!window.confirm(`Delete the ${codeWithCategory(p.code, info(p.code).category)} plan for ${p.quantity} shares?`)) return;
     void act(async () => { await deletePlan(p.id); await load(); }, 'Could not delete the plan.');
   };
 
@@ -93,7 +95,7 @@ export default function PlansPage() {
         return (
           <article key={p.id} className={`panel ${css.card} ${p.live.status === 'reached' ? css.reached : ''}`} aria-label={`${p.code} plan`}>
             <div className={css.cardTop}>
-              <h2 className="h3" style={{ margin: 0 }}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono">{p.code}</Link> · {p.quantity} shares</h2>
+              <h2 className="h3" style={{ margin: 0 }}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><CompanyCode code={p.code} {...info(p.code)} /></Link> · {p.quantity} shares</h2>
               <span className={`pill ${STATUS_PILL[p.live.status]}`}>{statusWord(p)}</span>
             </div>
             {p.live.status === 'reached' ? <p style={{ fontSize: 17, fontWeight: 700, margin: '8px 0' }}>Target reached — buy {p.boughtNow ? 'the other ' : ''}{p.live.remaining} now</p> : <p className="small">{p.live.text}</p>}

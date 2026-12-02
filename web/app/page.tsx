@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useApi } from '@/components/AppProvider';
 import { ChartBox, dateTicks, useChartColors } from '@/components/charts';
 import { CompanyCard } from '@/components/CompanyCard';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { DaysLeft, isTooLate, LastBuy } from '@/components/LastBuy';
 import { HoldingsToday } from '@/components/HoldingsToday';
 import { MarketCards } from '@/components/home/MarketCards';
@@ -32,19 +33,21 @@ function TodayItem({ icon, title, count, href, children }: { icon: IconName; tit
   );
 }
 
-const Row = ({ code, children }: { code: string; children: ReactNode }) => (
-  <li><Link href={'/c/' + encodeURIComponent(code)} className="mono">{code}</Link><span>{children}</span></li>
-);
+const Row = ({ code, children }: { code: string; children: ReactNode }) => {
+  const info = useCodeInfo();
+  return <li><Link href={'/c/' + encodeURIComponent(code)} className="mono"><CompanyCode code={code} {...info(code)} /></Link><span>{children}</span></li>;
+};
 
 const CATEGORY_ROWS = 20;
 
 function CategoryChanges({ list }: { list: CategoryChange[] }) {
   const { t, lang } = useLang();
+  const info = useCodeInfo();
   const shown = [...list].sort(byCategoryImportance).slice(0, CATEGORY_ROWS);
   return (
     <section className="today-item cat-changes" aria-labelledby="cat-changes-title">
       <div className="today-head"><Icon name="tag" /><h2 id="cat-changes-title"><Tr text="Category changes (last 10 trading days)" /></h2><span className="pill s-neutral mono">{list.length}</span></div>
-      {shown.length ? <ul className="today-list">{shown.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b>{c.code}</b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
+      {shown.length ? <ul className="today-list">{shown.map((c) => <li key={c.code + c.date}><span><Link href={'/c/' + encodeURIComponent(c.code)} className="mono"><b><CompanyCode code={c.code} category={c.to} board={info(c.code).board} /></b></Link> <span className={categoryDown(c) ? 't-warn' : 'muted'}>{c.from} → {c.to}</span></span><span className="small muted">{fmtDateLang(c.date, lang)}</span></li>)}</ul>
         : <p className="small muted"><Tr text="No category changes in the last 10 trading days." /></p>}
       {list.length > shown.length ? <p className="small muted">{t(`+${list.length - shown.length} more`)}</p> : null}
       <p className="small muted"><Tr text="Source: DSE category in the daily data." /></p>

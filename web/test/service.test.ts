@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { listCompanies, companyDetail, dashboard } from '../lib/service.ts';
+import { listCompanies, companyDetail, dashboard, todayActivity } from '../lib/service.ts';
 import { respond } from '../lib/http.ts';
 import { UpstreamError } from '../lib/dse.ts';
 import { NotFoundError, allCompanies, newest, type StoredCompany } from '../lib/store.ts';
@@ -121,4 +121,11 @@ test('A13: a store reload keeps, per code, the copy fetched last', () => {
   const at = (fetchedAt: number) => ({ fetchedAt }) as StoredCompany;
   const merged = newest({ A: at(5), B: at(5) }, { A: at(9), B: at(1), C: at(2) });
   assert.deepStrictEqual([merged.A.fetchedAt, merged.B.fetchedAt, merged.C.fetchedAt], [9, 5, 2]);
+});
+
+test('todayActivity: board and counts after the first trade; 0 trades (before the open) gives null counts; no row gives nulls', () => {
+  const row = { code: 'GP', ltp: 1, ycp: 1, open: 1, high: 1, low: 1, close: 1, volume: 500, value: 1.5, trades: 7, percent: 0, category: 'A', board: 'PUBLIC', sector: 'Telecom', assetType: 'EQ' };
+  assert.deepStrictEqual(todayActivity(row), { board: 'PUBLIC', trades: 7, volume: 500, valueMn: 1.5 });
+  assert.deepStrictEqual(todayActivity({ ...row, trades: 0, volume: 0, value: 0 }), { board: 'PUBLIC', trades: null, volume: null, valueMn: null });
+  assert.deepStrictEqual(todayActivity(undefined), { board: null, trades: null, volume: null, valueMn: null });
 });

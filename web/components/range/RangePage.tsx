@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Tr } from '@/components/Tr';
+import { CompanyCode } from '@/components/CompanyCode';
 import { useLang } from '@/components/i18n';
 import { useApi } from '@/components/AppProvider';
 import { SortHeader } from '@/components/SortHeader';
@@ -20,6 +21,7 @@ import { CompanySearch } from '@/components/CompanySearch';
 import { rangePct } from '@/lib/dividend-checks';
 import { Icon } from '@/components/ui';
 import { ColumnFilters } from '@/components/ColumnFilters';
+import { CategoryFilter } from '@/components/CategoryFilter';
 import { Paged } from '@/components/Pager';
 import { DIV_LABEL, columnFilterTest, recordYieldPct, divState, formatConditions, parseConditions, parseDivStates } from '@/lib/column-filters';
 import { dhakaToday } from '@/lib/dhaka';
@@ -29,6 +31,8 @@ interface CompaniesResponse { rows: CompanyRow[]; medians?: Record<string, numbe
 interface TableRow {
   code: string;
   name: string;
+  category: string;
+  board: string | null;
   price: number | null;
   weekLow52: number | null;
   weekHigh52: number | null;
@@ -123,6 +127,7 @@ export function RangePage() {
     try { localStorage.setItem(FILTERS_OPEN_KEY, next ? '1' : '0'); } catch (e) { console.warn('range: filter panel state not saved in this browser', e); }
   };
   const codeFilter = params.get('code') || '';
+  const cat = params.get('cat') || '';
   const [companyQ, setCompanyQ] = useState(codeFilter);
   // Follow the address when it changes (back button, Show all), without an effect.
   const [syncedCode, setSyncedCode] = useState(codeFilter);
@@ -159,7 +164,7 @@ export function RangePage() {
       const stats = rangeStats({ code: r.code, price: r.price, weekLow52: r.weekLow52, weekHigh52: r.weekHigh52 });
       const owned = holdingsByCode.get(r.code);
       return {
-        code: r.code, name: r.name,
+        code: r.code, name: r.name, category: r.category, board: r.board,
         price: r.price, weekLow52: r.weekLow52, weekHigh52: r.weekHigh52,
         aboveLowPct: stats?.aboveLowPct ?? null,
         position: stats?.position ?? null,
@@ -185,8 +190,9 @@ export function RangePage() {
     if (minScoreActive) list = list.filter((r) => r.score != null && r.score >= minScore);
     if (columnFiltersActive) list = list.filter(columnFilterTest(conditions, divStates, today));
     if (codeFilter) list = list.filter((r) => r.code === codeFilter);
+    if (cat) list = list.filter((r) => r.category === cat);
     return [...list].sort((a, b) => compareNullsLast(sortKey(a, sortKeyParam), sortKey(b, sortKeyParam), sortDirVal));
-  }, [rows, data, picks, sortKeyParam, sortDirVal, withinActive, within, minScoreActive, minScore, codeFilter, columnFiltersActive, conditions, divStates, today]);
+  }, [rows, data, picks, sortKeyParam, sortDirVal, withinActive, within, minScoreActive, minScore, codeFilter, columnFiltersActive, conditions, divStates, today, cat]);
 
   // A tab keeps who, pick, within and minScore; the sort resets to the tab's own default.
   const tabHref = (v: 'low' | 'risen') => {
@@ -236,12 +242,13 @@ export function RangePage() {
       </nav>
 
       <button type="button" className="btn range-filters-toggle" aria-expanded={filtersOpen} aria-controls="range-filters" onClick={toggleFilters}>
-        <Icon name="list" />{t(filtersOpen ? 'Hide filters' : 'Show filters')}{!filtersOpen && (withinActive || minScoreActive || columnFiltersActive || picks.length || codeFilter) ? ` (${t('filters on')})` : ''}</button>
+        <Icon name="list" />{t(filtersOpen ? 'Hide filters' : 'Show filters')}{!filtersOpen && (withinActive || minScoreActive || columnFiltersActive || picks.length || codeFilter || cat) ? ` (${t('filters on')})` : ''}</button>
       <div id="range-filters" hidden={!filtersOpen}>
       <div className="panel filter-panel">
         <p className="small muted"><Tr text="Tap more than one to combine them: a company must pass all of them." /></p>
         <p className="small muted"><Tr text="Want a message when a company comes near its low?" /> <Link href="/alerts#range-rules"><Tr text="Set a range rule on Alerts" /></Link></p>
         <QuickPickChips active={picks} onPick={(p, wasOn) => setParams({ pick: (wasOn ? picks.filter((k) => k !== p.key) : [...picks, p.key]).join(',') })} />
+        <CategoryFilter value={cat} onChange={(c) => setParams({ cat: c })} />
       </div>
 
       <div className="panel filter-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
@@ -272,8 +279,8 @@ export function RangePage() {
             placeholder="—"
             onChange={(e) => setParams({ minScore: e.target.value || '' })} />
         </label>
-        {(withinActive || minScoreActive || columnFiltersActive) && (
-          <button type="button" className="btn ghost" onClick={() => { setCompanyQ(''); setParams({ within: '', minScore: '', code: '', f: '', div: '' }); }}>
+        {(withinActive || minScoreActive || columnFiltersActive || cat) && (
+          <button type="button" className="btn ghost" onClick={() => { setCompanyQ(''); setParams({ within: '', minScore: '', code: '', f: '', div: '', cat: '' }); }}>
             <Tr text="Clear filters" />
           </button>
         )}
@@ -335,7 +342,7 @@ export function RangePage() {
             ) : pageRows.length ? pageRows.map((r) => (
               <tr key={r.code} onClick={() => router.push('/c/' + encodeURIComponent(r.code))}>
                 <td>
-                  <b className="mono"><a href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}>{r.code}</a></b>
+                  <b className="mono"><a href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}><CompanyCode code={r.code} category={r.category} board={r.board} /></a></b>
                   <div className="small muted">{r.name}</div>
                   {rangeLooksWrong(r) ? <div className="small t-warn"><Tr text="Data looks wrong: the price is far outside its 52-week range." /></div> : null}
                 </td>

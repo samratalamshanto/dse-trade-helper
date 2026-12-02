@@ -21,7 +21,7 @@ test.describe('dashboard', () => {
       if (changes.length) {
         await expect(card.getByRole('link', { name: 'GP' })).toHaveAttribute('href', '/c/GP');
         // Moves into Z come first; the list stops at 20 rows and counts the rest.
-        await expect(card.locator('li').first()).toContainText(/GP\s*B → Z.*20 Nov 2026/);
+        await expect(card.locator('li').first()).toContainText(/GP\[Z\]\s*(PUBLIC\s*)?B → Z.*20 Nov 2026/);
         await expect(card.locator('li')).toHaveCount(20);
         await expect(card).toContainText('+3 more');
         await expect(card.locator('.today-head .pill')).toHaveText('23');
@@ -103,14 +103,14 @@ test.describe('dashboard', () => {
     await expect(page.getByText(/DSEX index/)).toBeVisible();
     // The top bar has loaded /api/companies; adding a stock now makes My stocks switch from no path to that cached path.
     await page.evaluate(() => { localStorage.setItem('watchlist', '["GP"]'); dispatchEvent(new Event('stored-value-change')); });
-    await expect(page.locator('.my-stocks')).toContainText(/GP\s*৳\d/);
+    await expect(page.locator('.my-stocks')).toContainText(/GP(\[\w\])?\s*(PUBLIC\s*)?৳\d/);
   });
 
   test('dashboard shows the market first, before the personal panels', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => localStorage.setItem('watchlist', '["GP"]'));
     await page.reload();
-    await expect(page.locator('.my-stocks')).toContainText(/GP\s*৳\d/);
+    await expect(page.locator('.my-stocks')).toContainText(/GP(\[\w\])?\s*(PUBLIC\s*)?৳\d/);
     const order = await page.locator('main section.market, main section.my-stocks').evaluateAll((els) => els.map((e) => e.className));
     expect(order[0]).toContain('market');
   });

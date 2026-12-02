@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { fmt, fmtDateLang } from '@/components/format';
 import { FilterBox, matchesText } from '@/components/FilterBox';
 import { useLang } from '@/components/i18n';
@@ -93,6 +94,7 @@ export default function TradesPage() {
 
 function TradeTable({ trades, shown, realisedBy, onClear, resetKey }: { trades: Trade[]; shown: Trade[]; realisedBy: Map<string, number>; onClear: () => void; resetKey: string }) {
   const { t: tr, lang } = useLang();
+  const info = useCodeInfo();
   if (!trades.length) return <p className="muted">{tr('No trades yet.')} <Link className="btn" href="/portfolio">{tr('Add a trade on Portfolio')}</Link></p>;
   return (
     <Paged rows={shown} resetKey={resetKey}>{(pageRows) => !pageRows.length
@@ -102,7 +104,7 @@ function TradeTable({ trades, shown, realisedBy, onClear, resetKey }: { trades: 
       <tbody>{pageRows.map((t) => {
         const earned = t.side === 'SELL' ? realisedBy.get(t.id) ?? null : null;
         return (
-          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b>{t.code}</b></td>
+          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b><CompanyCode code={t.code} {...info(t.code)} /></b></td>
             <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td>
             <td className={`n ${tone(earned)}`} data-label={tr('Earned')}>{t.side === 'SELL' ? signed(earned) : '—'}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td></tr>
         );

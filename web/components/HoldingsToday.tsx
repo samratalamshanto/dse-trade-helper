@@ -6,6 +6,7 @@ import { useApi } from '@/components/AppProvider';
 import { fmt } from '@/components/format';
 import { useLang } from '@/components/i18n';
 import { ChangeText } from '@/components/CompanyCard';
+import { CompanyCode } from '@/components/CompanyCode';
 import { CheckBadge, type TradesList } from '@/components/trades-client';
 import { listTrades, useMode } from '@/components/portfolio-store';
 import { dhakaToday } from '@/lib/dhaka';
@@ -75,7 +76,7 @@ export function HoldingsToday({ onHeld }: { onHeld?: (codes: string[]) => void }
         const changed = h.check && before[h.code] && before[h.code] !== h.check.label;
         return (
           <li key={h.code}>
-            <span><Link href={'/c/' + encodeURIComponent(h.code)} className="mono"><b>{h.code}</b></Link> {byCode[h.code] ? <span className="mono small">৳{fmt(byCode[h.code].price)}</span> : null} <span className="small muted">{h.shares === 1 ? t(`${h.shares} share`) : t(`${h.shares} shares`)}</span></span>
+            <span><Link href={'/c/' + encodeURIComponent(h.code)} className="mono"><b><CompanyCode code={h.code} category={byCode[h.code]?.category} board={byCode[h.code]?.board} /></b></Link> {byCode[h.code] ? <span className="mono small">৳{fmt(byCode[h.code].price)}</span> : null} <span className="small muted">{h.shares === 1 ? t(`${h.shares} share`) : t(`${h.shares} shares`)}</span></span>
             <span className="my-stock-facts">
               {byCode[h.code] ? <span className="mono small"><ChangeText pct={byCode[h.code].changePct} /></span> : null}
               {changed ? <span className="small t-warn" title={`${t('Was:')} ${t(before[h.code])}`}>{t('Changed since last visit')}</span> : null}

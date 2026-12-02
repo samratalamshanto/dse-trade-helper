@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { lastDataLabel, monthYearShort, scoreRefs } from '../components/format.ts';
+import { boardLabel, codeWithCategory, lastDataLabel, monthYearShort, scoreRefs } from '../components/format.ts';
 
 test('scoreRefs: median and 75th percentile, nulls ignored', () => {
   assert.deepStrictEqual(scoreRefs([10, 20, 30, 40, 50]), { median: 30, top25: 40 });
@@ -34,4 +34,11 @@ test('monthYearShort: invalid month returns empty string', () => {
 test('monthYearShort: null and undefined return empty string', () => {
   assert.strictEqual(monthYearShort(null), '');
   assert.strictEqual(monthYearShort(undefined), '');
+});
+
+test('codeWithCategory and boardLabel: GP[A]; no category gives the code; a missing board gives no label', () => {
+  assert.strictEqual(codeWithCategory('GP', 'A'), 'GP[A]');
+  assert.strictEqual(codeWithCategory('GP', null), 'GP');
+  assert.strictEqual(codeWithCategory('GP', ''), 'GP');
+  assert.deepStrictEqual(['PUBLIC', null, undefined, '', ' ', 'SME'].map(boardLabel), ['PUBLIC', '', '', '', '', 'SME']);
 });

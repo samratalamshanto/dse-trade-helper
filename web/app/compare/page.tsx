@@ -8,12 +8,13 @@ import { Line } from 'react-chartjs-2';
 import { useApi, useApp } from '@/components/AppProvider';
 import { ChangeText } from '@/components/CompanyCard';
 import { ChartBox, useChartColors, type Colors } from '@/components/charts';
-import { bestKey, fmt, fmtDate, moneyPerDay, pctNum, sectorName, signed } from '@/components/format';
+import { bestKey, codeWithCategory, fmt, fmtDate, moneyPerDay, pctNum, sectorName, signed } from '@/components/format';
 import { FraudPill, Icon, SignalPill, Skeleton, type FraudLevel, type Signal } from '@/components/ui';
 import { useLang } from '@/components/i18n';
 import { PillPopover } from '@/components/PillPopover';
 import type { CompanyDetail, CompanyRow } from '@/lib/service';
 import { CODE_RE } from '@/lib/dhaka';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
 const MAX = 4;
 const pct = (x: number | null | undefined, digits: number) => (x == null ? '—' : fmt(x, digits) + '%');
@@ -87,6 +88,7 @@ function Compare() {
   const { data: all } = useApi<{ rows: CompanyRow[]; session: null }>('/api/companies');
   const { data, errors } = useCompanies(codes);
   const colors = useChartColors();
+  const info = useCodeInfo();
   const [pick, setPick] = useState('');
   const [pickError, setPickError] = useState('');
   const known = useMemo(() => new Set((all?.rows || []).map((r) => r.code)), [all]);
@@ -127,16 +129,16 @@ function Compare() {
             placeholder={t('Type a code, e.g. GP')} disabled={usable.length >= MAX} aria-invalid={!!pickError} aria-describedby={pickError ? 'pick-error' : undefined} /></label>
         <datalist id="compare-codes">{(all?.rows || []).map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</datalist>
         <button type="button" className="btn primary" onClick={add} disabled={usable.length >= MAX || !pick.trim()}>{t('Add')}</button>
-        {codes.map((c) => <button key={c} type="button" className="btn" onClick={() => setCodes(codes.filter((x) => x !== c))} aria-label={`Remove ${c} from comparison`}>{c} ✕</button>)}
+        {codes.map((c) => <button key={c} type="button" className="btn" onClick={() => setCodes(codes.filter((x) => x !== c))} aria-label={`Remove ${c} from comparison`}><CompanyCode code={c} {...info(c)} /> ✕</button>)}
       </div>
       {pickError ? <p id="pick-error" className="note bad" role="alert">{pickError}</p> : null}
-      {codes.filter((c) => errors[c]).map((c) => <div key={c} className="note bad">{t('Could not load')} {c}: {errors[c].replace(/\.$/, '')}. {t('Remove it with its ✕ button.')}</div>)}
+      {codes.filter((c) => errors[c]).map((c) => <div key={c} className="note bad">{t('Could not load')} <CompanyCode code={c} {...info(c)} />: {errors[c].replace(/\.$/, '')}. {t('Remove it with its ✕ button.')}</div>)}
       {loading.length ? <p className="muted" aria-live="polite">{t('Loading…')} {loading.join(', ')}</p> : null}
       {!codes.length ? <div className="panel empty-state"><p><b>{t('Pick at least two companies.')}</b></p><p className="muted">{t('Type a code above, or open a company and press "Compare with others".')}</p></div> : null}
       {loaded.length > 1 ? <p className="small muted scroll-hint">{t('Swipe the table sideways to see every company →')}</p> : null}
       {loaded.length ? (
         <div className="panel table-wrap" ref={table}><table className="compare">
-          <thead><tr><th><Tr text="Measure" /></th>{loaded.map(([c, d]) => <th key={c}><Link href={'/c/' + encodeURIComponent(c)} className="mono link-btn">{c}</Link><div className="small muted">{sectorName(d.company.sector)}</div></th>)}</tr></thead>
+          <thead><tr><th><Tr text="Measure" /></th>{loaded.map(([c, d]) => <th key={c}><Link href={'/c/' + encodeURIComponent(c)} className="mono link-btn"><CompanyCode code={c} {...info(c)} /></Link><div className="small muted">{sectorName(d.company.sector)}</div></th>)}</tr></thead>
           <tbody>{ROWS.map((def) => {
             const best = bestCode(def, loaded);
             return <tr key={def.label}><th scope="row"><Tr text={def.label} /></th>{loaded.map(([c, d]) => <td key={c} className={best === c ? 'best' : ''}>{def.show(d)}{best === c ? <span className="best-tag"><Icon name="check" /><Tr text="best" /></span> : null}</td>)}</tr>;
@@ -148,7 +150,7 @@ function Compare() {
           <ChartBox height={280} label={t('Earnings per share indexed to 100 in the first year, for each company')}>
             <Line data={{ labels: years, datasets: loaded.map(([c, d], i) => {
               const ys = d.summary.years; const base = ys.find((y) => (y.eps ?? 0) > 0)?.eps;
-              return { label: c, borderColor: colors[LINE_COLORS[i]], backgroundColor: colors[LINE_COLORS[i]], pointRadius: 3, tension: 0.2, spanGaps: true,
+              return { label: codeWithCategory(c, info(c).category), borderColor: colors[LINE_COLORS[i]], backgroundColor: colors[LINE_COLORS[i]], pointRadius: 3, tension: 0.2, spanGaps: true,
                 data: years.map((yr) => { const e = ys.find((y) => y.year === yr)?.eps; return base && e != null ? Math.round((e / base) * 1000) / 10 : null; }) };
             }) }} options={{ maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed.y, 1)}` } } } }} />
           </ChartBox>

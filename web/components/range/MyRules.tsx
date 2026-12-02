@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Tr } from '@/components/Tr';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { useLang } from '@/components/i18n';
 import { Icon } from '@/components/ui';
 import { useStoredValue } from '@/components/useStored';
@@ -50,6 +51,7 @@ function rawList(raw: string): unknown[] {
 
 export function MyRules({ rows, companies, medians, watchlist }: Props) {
   const { t } = useLang();
+  const info = useCodeInfo();
   // Your holdings, for the "Up/Down from my buy" rules. Same load as the range table.
   const { mode, ready } = useMode();
   const [holdings, setHoldings] = useState<Owned[]>([]);
@@ -140,7 +142,7 @@ export function MyRules({ rows, companies, medians, watchlist }: Props) {
               <ul className="small range-matches">
                 {shown.map((m) => (
                   <li key={m.code}>
-                    <Link href={`/c/${encodeURIComponent(m.code)}`} className="mono"><b>{m.code}</b></Link>{' — '}{matchText(m)}
+                    <Link href={`/c/${encodeURIComponent(m.code)}`} className="mono"><b><CompanyCode code={m.code} {...info(m.code)} /></b></Link>{' — '}{matchText(m)}
                   </li>
                 ))}
               </ul>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import { fmt } from '@/components/format';
 import { useLang } from '@/components/i18n';
 import { useStoredValue } from '@/components/useStored';
@@ -18,6 +19,7 @@ interface Picks { budget: number | null; picks: Pick[]; today: string }
 // Rule-based shortlist for a budget; the last budget is remembered in this browser (useStoredValue guards storage).
 export function TodaysPicks() {
   const { t } = useLang();
+  const info = useCodeInfo();
   const [budget, setBudget] = useStoredValue('picksBudget', '');
   const [draft, setDraft] = useState<string | null>(null);
   const [data, setData] = useState<Picks | null>(null);
@@ -49,7 +51,7 @@ export function TodaysPicks() {
           <thead><tr><th scope="col">{t('Company')}</th><th scope="col" className="n">{t('Price')}</th><th scope="col" className="n">{t('Shares you can buy')}</th><th scope="col" className="n">{t('In 1-year range')}</th><th scope="col">{t('Trend')}</th></tr></thead>
           <tbody>{data.picks.slice(0, SHOWN).map((p) => (
             <tr key={p.code}>
-              <td><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><b>{p.code}</b></Link> <span className="small muted">{p.name}</span></td>
+              <td><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><b><CompanyCode code={p.code} {...info(p.code)} /></b></Link> <span className="small muted">{p.name}</span></td>
               <td className="n mono" data-label={t('Price')}>৳{fmt(p.price)}</td>
               <td className="n mono" data-label={t('Shares you can buy')}>{p.shares == null ? '—' : `${p.shares} · ৳${fmt(p.cost, 0)}`}</td>
               <td className="n mono" data-label={t('In 1-year range')}>{p.position52 == null ? '—' : Math.round(p.position52 * 100) + '%'}</td>
@@ -64,6 +66,7 @@ export function TodaysPicks() {
 // Only when there is at least one open plan (this browser or the Google Sheet); reached plans come first from the API.
 export function PlansMini() {
   const { t } = useLang();
+  const info = useCodeInfo();
   const [data, setData] = useState<PlansList | null>(null);
   const { mode, ready } = useMode();
 
@@ -83,7 +86,7 @@ export function PlansMini() {
       <div className={css.cardTop}><h2 className="h3" id="plans-mini-title" style={{ margin: 0 }}><Icon name="target" /> {t('Your buy plans')}</h2><Link href="/plans" className="small">{t('All buy plans →')}</Link></div>
       <ul className={css.miniList} style={{ marginTop: 10 }}>
         {open.slice(0, 4).map((p) => (
-          <li key={p.id}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><b>{p.code}</b></Link>
+          <li key={p.id}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><b><CompanyCode code={p.code} {...info(p.code)} /></b></Link>
             <span className={`pill ${STATUS_PILL[p.live.status]}`}>{p.live.status === 'reached' ? t('Target reached') : p.live.status === 'expired' ? t('Expired') : t('Waiting')}</span>
             <span className="small">{p.live.text}</span></li>))}
       </ul>

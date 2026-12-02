@@ -636,7 +636,7 @@ export const BN: Record<string, string> = {
   'Terms': 'শর্তাবলি',
   '{d} at {time} PM': '{d}, {time} PM',
   '{d} at {time} AM': '{d}, {time} AM',
-  'Cat': 'ক্যাটাগরি',
+  'Cat': 'ক্যাটাগরি', 'Trd': 'লেনদেন', 'Vol': 'পরিমাণ', 'Val': 'মূল্য',
   'cr': 'কোটি',
   '৳1 lakh': '৳১ লাখ',
   '{n}%': '{n}%',

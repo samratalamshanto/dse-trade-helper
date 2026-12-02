@@ -8,6 +8,7 @@ import { projectIncome, monthlyIncomeMap, dhakaDateString, type Lot } from '@/li
 import type { CalendarRow } from '@/lib/service';
 import { fmt, monthName } from '@/components/format';
 import { useLang } from '@/components/i18n';
+import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 import styles from '@/app/portfolio/portfolio.module.css';
 
 function next12Months(): string[] {
@@ -38,6 +39,7 @@ interface Props {
 export function IncomeSection({ lots, dividends, totalCost }: Props) {
   const { t } = useLang();
   const colors = useChartColors();
+  const info = useCodeInfo();
 
   const today = dhakaDateString();
   const incomes = useMemo(() => projectIncome(lots, dividends, today), [lots, dividends, today]);
@@ -107,7 +109,7 @@ export function IncomeSection({ lots, dividends, totalCost }: Props) {
           <tbody>
             {incomes.map((inc) => (
               <tr key={inc.code}>
-                <td className="mono">{inc.code}</td>
+                <td className="mono"><CompanyCode code={inc.code} {...info(inc.code)} /></td>
                 <td className="n mono" data-label="Shares">{inc.totalShares.toLocaleString()}</td>
                 <td className="n mono" data-label="Per share">{inc.cashPerShare != null ? '৳' + fmt(inc.cashPerShare, 2) : <span className="muted">—</span>}</td>
                 <td className="n mono" data-label="Per declaration">{inc.nextIncome != null ? '৳' + fmt(inc.nextIncome) : <span className="muted">—</span>}</td>

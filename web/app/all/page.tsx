@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Tr } from '@/components/Tr';
+import { CompanyCode } from '@/components/CompanyCode';
 import { CompanyTabs } from '@/components/CompanyTabs';
 import { useLang } from '@/components/i18n';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -20,6 +21,7 @@ import { CompanySearch } from '@/components/CompanySearch';
 import { DIV_LABEL, divState } from '@/lib/column-filters';
 import { dhakaToday } from '@/lib/dhaka';
 import { Paged } from '@/components/Pager';
+import { CategoryFilter } from '@/components/CategoryFilter';
 
 interface CompaniesResponse { rows: CompanyRow[]; codes: { code: string; sector: string }[]; medians: Record<string, number | null>; session: MarketSession | null }
 
@@ -95,8 +97,9 @@ function AllCompanies() {
 
   if (error && !data) return <div className="note bad">Could not load the companies: {error}</div>;
   const fresh = rows.filter((r) => !r.stale).length;
-  const activeFilters = FILTERS.filter((k) => state[k]).length;
-  const filtered = presets.length > 0 || activeFilters > 0 || Boolean(codeFilter);
+  // The category chips stay visible, so the folded-panel count leaves them out.
+  const activeFilters = FILTERS.filter((k) => k !== 'cat' && state[k]).length;
+  const filtered = presets.length > 0 || activeFilters > 0 || Boolean(state.cat) || Boolean(codeFilter);
 
   const select = (k: Filter, label: string, icon: IconName, options: [string, string][]) => (
     <span className="select-ic"><Icon name={icon} />
@@ -122,7 +125,8 @@ function AllCompanies() {
           else if (presets.length === 0 && first) sortPatch = { sort: first.sort, dir: first.dir };
           setParams({ preset: next.join(','), ...sortPatch });
         }} />
-        {/* On a phone the five selects fold behind this button; the search stays visible. */}
+        <CategoryFilter value={state.cat} onChange={(c) => setParams({ cat: c })} />
+        {/* On a phone the four selects fold behind this button; the search stays visible. */}
         <button type="button" className="btn filter-toggle" aria-expanded={filtersOpen} aria-controls="all-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
           <Icon name="list" />{t('Filters')}{activeFilters ? ` (${activeFilters})` : ''}</button>
         <div id="all-filters" className={`filter-grid all-filters${filtersOpen ? ' open' : ''}`}>
@@ -143,7 +147,6 @@ function AllCompanies() {
           </div>
           {select('signal', 'Signal', 'research', [['', 'Any signal'], ...Object.entries(SIGNALS).map(([k, s]) => [k, s.label] as [string, string])])}
           {select('sector', 'Sector', 'grid', [['', 'All sectors'], ...sectors.map((s) => [s, sectorName(s)] as [string, string])])}
-          {select('cat', 'Category', 'list', [['', 'Any category'], ...['A', 'B', 'N', 'Z'].map((c) => [c, 'Category ' + c] as [string, string])])}
           {select('yield', 'Dividend yield', 'coins', [['', 'Any dividend yield'], ['3', 'Yield 3%+'], ['5', 'Yield 5%+'], ['8', 'Yield 8%+']])}
           {select('liquid', 'Trading', 'columns', [['', 'Any trading volume'], ['10', '৳0.1 cr+ a day'], ['100', '৳1 cr+ a day']])}
         </div>
@@ -174,8 +177,8 @@ function AllCompanies() {
           </tr></thead>
           <tbody>{!data ? <tr><td colSpan={11} className="empty">{t('Loading…')}</td></tr> : pageRows.length ? pageRows.map((r) => (
             <tr key={r.code} onClick={() => router.push('/c/' + encodeURIComponent(r.code))}>
-              <td><div className="co-cell"><WatchButton code={r.code} /><div><a className="mono" href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}><b>{r.code}</b></a>
-                <div className="small muted">{r.name}{r.sector ? ' · ' + sectorName(r.sector) : ''} · {t('Category')} {r.category}</div>
+              <td><div className="co-cell"><WatchButton code={r.code} /><div><a className="mono" href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={r.code} category={r.category} board={r.board} /></b></a>
+                <div className="small muted">{r.name}{r.sector ? ' · ' + sectorName(r.sector) : ''}</div>
                 {r.stale ? <span className="pill s-neutral" title={t('Saved before the latest rule update; it refreshes in the background.')}>{t('old data')}</span> : null}</div></div></td>
               <td data-label="Signal"><SignalPill signal={r.signal as Signal} href={'/c/' + encodeURIComponent(r.code)} missed={r.missed} /></td>
               <td data-label="Warnings"><FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} />{r.flags.length ? <div className="small muted">{r.flags.join(', ')}</div> : null}</td>

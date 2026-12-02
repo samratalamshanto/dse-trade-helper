@@ -186,7 +186,7 @@ test.describe('/warning-signs company picker', () => {
 
   test('picking a company narrows the warning list', async ({ page }) => {
     const all = await page.locator('table.cards tbody tr').count();
-    const firstCode = (await page.locator('table.cards tbody tr b.mono').first().textContent())?.trim() ?? '';
+    const firstCode = (await page.locator('table.cards tbody tr b.mono').first().textContent())?.trim().split('[')[0] ?? '';
     if (!firstCode) return;
     const picker = page.getByRole('combobox', { name: 'Pick a company' });
     await picker.fill(firstCode.slice(0, 3));
@@ -208,7 +208,7 @@ test.describe('/warning-signs company picker', () => {
   });
 
   test('picking a company sets ?code= in the URL', async ({ page }) => {
-    const firstCode = (await page.locator('table.cards tbody tr b.mono').first().textContent())?.trim() ?? '';
+    const firstCode = (await page.locator('table.cards tbody tr b.mono').first().textContent())?.trim().split('[')[0] ?? '';
     if (!firstCode) return;
     const picker = page.getByRole('combobox', { name: 'Pick a company' });
     await picker.fill(firstCode);
@@ -228,7 +228,7 @@ test.describe('/warning-signs company picker', () => {
     const all = await page.locator('table.cards tbody tr').count();
     if (all === 0) return;
     const picker = page.getByRole('combobox', { name: 'Pick a company' });
-    await picker.fill(await page.locator('table.cards tbody tr b.mono').first().textContent() ?? 'Z');
+    await picker.fill((await page.locator('table.cards tbody tr b.mono').first().textContent() ?? 'Z').split('[')[0]);
     const listbox = page.getByRole('listbox');
     await expect(listbox).toBeVisible();
     await listbox.getByRole('option').first().click();
