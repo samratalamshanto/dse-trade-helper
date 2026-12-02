@@ -3,6 +3,8 @@ import { dividendStatus, dhakaToday, latestRecordDividend, previousTradingDay, t
 import { DATA_VERSION } from './company.ts';
 import { paidYears } from './dividend-checks.ts';
 import { priceHistory } from './price-history.ts';
+import { stockFacts } from './stock-facts.ts';
+import { dsexHistory } from './index-history.ts';
 import { snapshot, intraday, livePrices, marketSession, seen, remember, SNAPSHOT_TTL_MS, FAILURE_TTL_MS, type MarketSession, type SnapshotRow, type Intraday, type Snapshot } from './dse.ts';
 import { allCompanies, fetchCompany, readLastSession, saveCompanies, saveLastSession, storeVersion, NotFoundError, type StoredCompany, type LastSession } from './store.ts';
 
@@ -109,11 +111,13 @@ const recordDividendFields = (d: RecordDividend | null) => ({
 });
 
 async function buildCompanyList() {
+  const dsexLoad = dsexHistory().catch((e: unknown) => { console.warn('DSEX history not available; stock facts show without DSEX', e); return []; });
   const live: Live = await livePrices().catch(() => ({}));
   const equities = new Set(Object.values(live).filter((p) => p.assetType === 'EQ').map((p) => p.code));
   const all = Object.values(allCompanies()).filter((c) => !equities.size || equities.has(c.code)).map((c) => withLive(c, live));
   const medians = sectorMedians(all);
   if (all.some(isStale)) void scanStale();
+  const facts = stockFacts(all, new Date(), await dsexLoad);
   const rows = all.map((c) => {
     const a = analyze(c, medians[c.sector]);
     return {
@@ -126,6 +130,7 @@ async function buildCompanyList() {
       nextExpected: dividendStatus(c.events).nextExpected,
       // The newest record date of a real dividend and its amount; the page labels it upcoming or passed against today.
       ...recordDividendFields(latestRecordDividend(c.events, c.faceValue || 10)),
+      facts: facts[c.code],
     };
   });
   const codes = Object.values(live).filter((p) => p.assetType === 'EQ').map((p) => ({ code: p.code, sector: p.sector }));
@@ -297,7 +302,8 @@ export async function companyDetail(code: string, fresh: boolean) {
   const { company, freshSkipped } = await loadCompany(code, fresh);
   const live: Live = await livePrices().catch(() => ({}));
   const current = withLive(company, live);
-  const sectorPe = (await listCompanies()).medians[current.sector];
+  const list = await listCompanies();
+  const sectorPe = list.medians[current.sector];
   const analysis = analyze(current, sectorPe);
   const position = pricePosition(current, metrics(current));
   const dividend = dividendStatus(current.events);
@@ -309,6 +315,8 @@ export async function companyDetail(code: string, fresh: boolean) {
     today: todayTrading(live[code], company.details, session, analysis.metrics.lastTradeDate),
     // Live price, like the lists, so the 1-year change is the same number everywhere.
     priceHistory: priceHistory(company.series ?? [], company.events?.declarations ?? [], company.faceValue ?? null, analysis.metrics.priceNow),
+    // Ranked against the company list, so the page and the lists show the same numbers.
+    facts: list.rows.find((r) => r.code === code)?.facts ?? null,
     session, updatedAt: Date.now(),
   };
 }

@@ -28,6 +28,7 @@ import { WhatIfCalc } from '@/components/portfolio/WhatIfCalc';
 import css from './trades.module.css';
 import { RangeCell } from '@/components/PositionBar';
 import { CategoryChangePill } from '@/components/CategoryChange';
+import { StockFactCells, StockFactHeads, StockFactsNote } from '@/components/StockFacts';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Dividends { upcoming: CalendarRow[]; recent: CalendarRow[]; expected: CalendarRow[]; session: MarketSession | null }
@@ -272,7 +273,7 @@ export default function PortfolioPage() {
         {!held.length ? <p className="muted">{tr('You hold no shares now.')}</p> : <>
         <p className="small muted">{tr('The status comes from fixed rules on your numbers and public DSE data. It is a learning aid, not advice. Tap a status to see why.')}</p>
         <table className="cards">
-          <thead><tr><th>{tr('Code')}</th><th className="n">{tr('Shares')}</th><th className="n">{tr('Avg cost')}</th><th className="n">{tr('Price now')}</th><th className="n">{tr('Value')}</th><th className="n">{tr('Profit / loss')}</th><th>{tr('52-wk')}</th><th>{tr('Signal · your rules')}</th></tr></thead>
+          <thead><tr><th>{tr('Code')}</th><th className="n">{tr('Shares')}</th><th className="n">{tr('Avg cost')}</th><th className="n">{tr('Price now')}</th><th className="n">{tr('Value')}</th><th className="n">{tr('Profit / loss')}</th><th>{tr('52-wk')}</th><StockFactHeads /><th>{tr('Signal · your rules')}</th></tr></thead>
           <tbody>{held.map((h) => {
             const open = openReasons === h.code;
             const co = companies.find((x) => x.code === h.code);
@@ -281,6 +282,7 @@ export default function PortfolioPage() {
                 <tr><td><Link href={`/c/${encodeURIComponent(h.code)}`}><b>{h.code}</b></Link> <CategoryChangePill code={h.code} /> <button type="button" className="link-btn" aria-label={tr(`Sell ${h.code}`)} onClick={() => startSell(h.code)}>{tr('Sell')}</button></td><td className="n" data-label={tr('Shares')}>{h.shares}</td><td className="n" data-label={tr('Avg cost')}>৳{fmt(h.avgCost)}</td>
                   <td className="n" data-label={tr('Price now')}>{h.price == null ? '—' : `৳${fmt(h.price)}`}</td><td className="n" data-label={tr('Value')}>{h.value == null ? '—' : `৳${fmt(h.value)}`}</td><td className={`n ${tone(h.unrealised)}`} data-label={tr('Profit / loss')}>{signed(h.unrealised)}</td>
                   <td data-label={tr('52-wk')}><RangeCell price={h.price} low={co?.weekLow52 ?? null} high={co?.weekHigh52 ?? null} /></td>
+                  <StockFactCells facts={co?.facts} swing />
                   <td className={css.check}>{co ? <><SignalPill signal={co.signal as Signal} href={'/c/' + encodeURIComponent(h.code)} missed={co.missed} /> </> : null}{h.check || h.shares > 0 ? (
                     <button type="button" className={css.checkToggle} aria-expanded={open} onClick={() => setOpenReasons((c) => (c === h.code ? null : h.code))}>
                       {/* "No rule triggered" says nothing on its own; the signal pill leads and the reasons stay under Details. */}
@@ -288,7 +290,7 @@ export default function PortfolioPage() {
                     </button>
                   ) : <span className="muted">—</span>}</td></tr>
                 {open ? (
-                  <tr className={css.detail}><td colSpan={8}>
+                  <tr className={css.detail}><td colSpan={10}>
                     {h.check ? <ul className={css.reasons}>{h.check.reasons.map((r) => <li key={r}>{tr(r)}</li>)}</ul> : null}
                     {h.shares > 0 ? <SellFacts h={h} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 ? ((h.value ?? h.invested) / portfolioValue) * 100 : null} /> : null}
                     {h.limits ? <p className="small muted">{tr('Your limits')}: {tr(`stop-loss ${h.limits.stopPct}%, target ${h.limits.targetPct}%`)}</p> : null}
@@ -296,7 +298,7 @@ export default function PortfolioPage() {
                 ) : null}
               </Fragment>
             );
-          })}</tbody></table></>}
+          })}</tbody></table><StockFactsNote /></>}
         {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b>{h.code}</b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
         </div>
       ) : null}

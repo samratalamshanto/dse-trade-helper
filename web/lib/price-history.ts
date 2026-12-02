@@ -27,7 +27,7 @@ export interface PriceHistory {
 }
 
 // p: adjusted close used for every % figure; raw: the point as traded.
-interface Adj { date: string; p: number; raw: SeriesPoint }
+export interface Adj { date: string; p: number; raw: SeriesPoint }
 
 const pct = (from: number, to: number) => ((to - from) / from) * 100;
 // An unreadable date gives '' (every point counts as inside the window, none as a year old).
@@ -146,7 +146,7 @@ function streak(moves: DayMove[], up: boolean): Streak | null {
 }
 
 // Back-adjust every close before an ex-date (the first trading day after the record date) for the cash paid and the bonus shares.
-function adjust(s: SeriesPoint[], declarations: readonly Declaration[], face: number): { adj: Adj[]; exDates: ExDate[] } {
+export function adjust(s: SeriesPoint[], declarations: readonly Declaration[], face: number): { adj: Adj[]; exDates: ExDate[] } {
   const factor = s.map(() => 1);
   const exDates: ExDate[] = [];
   const seen = new Set<string>();

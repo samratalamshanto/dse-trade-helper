@@ -8,6 +8,7 @@ import type { CompanyRow } from './service.ts';
 import { evaluateRules, type AlertRule } from './alerts.ts';
 import { monthCategoryChanges } from './scorecard-store.ts';
 import type { CategoryChange } from './scorecard.ts';
+import { dividendCutAlerts } from './notify-dividends.ts';
 
 export const RANGE_DIGEST_MAX = 10;
 import { listCompanies, companyDetail } from './service.ts';
@@ -323,6 +324,7 @@ export function alertsFor(input: NotifyInput, prevActions: Record<string, string
       out.push({ key, text });
     }
   }
+  out.push(...dividendCutAlerts(input, SITE));
   return out;
 }
 

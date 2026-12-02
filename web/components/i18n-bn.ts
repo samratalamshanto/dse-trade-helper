@@ -1,5 +1,8 @@
+import { STOCK_FACTS_BN } from './i18n-stock-facts.ts';
+
 // Bangla UI text. Market terms investors use in English (P/E, EPS, NAV, AGM, DSE, BSEC) stay in English on purpose.
 export const BN: Record<string, string> = {
+  ...STOCK_FACTS_BN,
   // Navigation and shell
   'EXPLORE': 'খুঁজুন', 'MINE': 'আমার', 'HELP': 'সাহায্য',
   'Dashboard': 'ড্যাশবোর্ড', 'All companies': 'সব কোম্পানি', 'Sectors': 'খাত', 'Compare': 'তুলনা', 'Dividend calendar': 'লভ্যাংশ ক্যালেন্ডার',

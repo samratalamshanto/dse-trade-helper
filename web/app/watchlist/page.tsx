@@ -18,6 +18,7 @@ import { CompanySearch } from '@/components/CompanySearch';
 import { PositionBar } from '@/components/PositionBar';
 import { rangeStats } from '@/lib/range';
 import { CategoryChangePill } from '@/components/CategoryChange';
+import { StockFactCells, StockFactHeads, StockFactsNote } from '@/components/StockFacts';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Calendar { upcoming: CalendarRow[]; recent: CalendarRow[]; session: MarketSession | null }
@@ -88,7 +89,7 @@ export default function WatchlistPage() {
         </div>
       ) : (
         <div className="panel table-wrap"><table className="cards">
-          <thead><tr><th>{t('Company')}</th><th className="n">{t('Price')}</th><th className="n">{t('Today')}</th><th>{t('Signal')}</th><th>{t('Warning-sign check')}</th><th className="n">{t('Yield')}</th><th>{t('Next dividend')}</th><th>{t('Decision facts')}</th></tr></thead>
+          <thead><tr><th>{t('Company')}</th><th className="n">{t('Price')}</th><th className="n">{t('Today')}</th><th>{t('Signal')}</th><th>{t('Warning-sign check')}</th><th className="n">{t('Yield')}</th><th>{t('Next dividend')}</th><th>{t('Decision facts')}</th><StockFactHeads /></tr></thead>
           <tbody>{codes.map((code) => {
             const r = byCode[code];
             const dv = nextDividend[code];
@@ -137,11 +138,13 @@ export default function WatchlistPage() {
                     </div>
                   ) : '—'}
                 </td>
+                <StockFactCells facts={r?.facts} />
               </tr>
             );
           })}</tbody>
         </table></div>
       )}
+      {codes.length ? <StockFactsNote /> : null}
       <p className="why">{t('Prices refresh every minute while the market is open. Press ★ to remove a company.')}</p>
     </>
   );

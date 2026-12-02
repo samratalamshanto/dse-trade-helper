@@ -582,3 +582,18 @@ table.cards td { vertical-align: top; }
 .cat-changes .today-list li { align-items: center; }
 .cat-change .pill { white-space: normal; }
 @media (max-width: 640px) { table.cards td.rule-wide { grid-column: 1 / -1; } }
+
+/* Stock facts: the company Facts block and the watchlist / holdings cells (components/StockFacts.tsx). */
+.sf-block { margin-top: 14px; }
+.sf-block > h2 { margin: 0 0 10px; }
+.sf-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.sf-tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sf-tile.sf-flag { border-color: var(--warn); background: var(--warn-soft); }
+.sf-k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sf-v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sf-bar { height: 6px; border-radius: 99px; background: var(--panel-2); margin: 6px 0 2px; overflow: hidden; }
+.sf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.sf-foot { margin: 10px 0 0; }
+.sf-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+th.sf-th { white-space: normal; }
+@media (max-width: 640px) { table.cards td.sf-changed { grid-column: 1 / -1; } }
