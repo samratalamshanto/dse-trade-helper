@@ -173,7 +173,9 @@
 }
 
 .fieldWrap input,
-.fieldWrap select {
+.fieldWrap select,
+.ruleFilters input,
+.ruleFilters select {
   padding: 9px 10px;
   border-radius: 8px;
   font: inherit;
@@ -182,7 +184,9 @@
 }
 
 .fieldWrap input:focus,
-.fieldWrap select:focus {
+.fieldWrap select:focus,
+.ruleFilters input:focus,
+.ruleFilters select:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: var(--accent);
@@ -233,3 +237,8 @@
   background: var(--panel-2);
   color: var(--muted);
 }
+
+.ruleFilters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ruleFilters > * { flex: 1 1 180px; max-width: 280px; }
+@media (max-width: 600px) { .ruleFilters > * { max-width: none; } }
+.noMatch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; margin: 0; }

@@ -310,3 +310,18 @@ test('stop once: the rule turns itself off after it fires; daily rules stay on',
   assert.strictEqual(next.rules.find((r) => r.id === 'o')?.enabled, false);
   assert.strictEqual(next.rules.find((r) => r.id === 'd')?.enabled, true);
 });
+
+test('alreadyTrue: a price rule the live price has already met', async () => {
+  const { alreadyTrue } = await import('../lib/alerts.ts');
+  const above = { type: 'price_above', id: 'a', enabled: true, code: 'GP', target: 88 } as const;
+  const below = { type: 'price_below', id: 'b', enabled: true, code: 'GP', target: 215.36 } as const;
+  const d = '2026-12-02';
+  assert.equal(alreadyTrue(above, 234.2, d), true);
+  assert.equal(alreadyTrue({ ...above, target: 238.04 }, 234.2, d), false);
+  assert.equal(alreadyTrue(below, 234.2, d), false);
+  assert.equal(alreadyTrue(below, 215.36, d), true);
+  assert.equal(alreadyTrue(above, null, d), false);
+  assert.equal(alreadyTrue({ type: 'fraud_flag', id: 'c', enabled: true, code: 'GP' } as never, 234.2, d), false);
+  assert.equal(alreadyTrue({ ...above, enabled: false }, 234.2, d), false, 'a rule turned off does not fire');
+  assert.equal(alreadyTrue({ ...above, stop: 'until', until: '2026-12-01' } as never, 234.2, d), false, 'a rule past its end date does not fire');
+});

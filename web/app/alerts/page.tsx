@@ -6,7 +6,7 @@ import { useApi } from '@/components/AppProvider';
 import { useStoredValue } from '@/components/useStored';
 import { useWatchlist } from '@/components/Watchlist';
 import {
-  parseAlertStore, encodeAlertStore, newRuleId, cleanNote, NOTE_MAX, dhakaDate, type StopKind,
+  parseAlertStore, encodeAlertStore, newRuleId, cleanNote, NOTE_MAX, dhakaDate, alreadyTrue, type StopKind,
   type AlertRule, type RuleType,
 } from '@/lib/alerts';
 import type { CompanyRow, CalendarRow } from '@/lib/service';
@@ -16,6 +16,7 @@ import { MyRules } from '@/components/range/MyRules';
 import { PhoneAlerts } from '@/components/PhoneAlerts';
 import { CODE_RE } from '@/lib/dhaka';
 import { Tr } from '@/components/Tr';
+import { Paged } from '@/components/Pager';
 import { useLang } from '@/components/i18n';
 
 interface Companies { rows: CompanyRow[]; medians?: Record<string, number | null>; session: MarketSession | null }
@@ -74,6 +75,8 @@ export default function AlertsPage() {
   const [formStop, setFormStop] = useState<StopKind>('once');
   const [formUntil, setFormUntil] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [ruleQ, setRuleQ] = useState('');
+  const [ruleType, setRuleType] = useState<RuleType | ''>('');
   const [showSuggests, setShowSuggests] = useState(false);
   const [hiIdx, setHiIdx] = useState(-1);
   useEffect(() => {
@@ -110,6 +113,8 @@ export default function AlertsPage() {
 
   const calByCode = Object.fromEntries((cal?.upcoming ?? []).map((r) => [r.code, r]));
   const priceByCode = Object.fromEntries(companies.map((c) => [c.code, c.price]));
+  const ruleCode = ruleQ.trim().toUpperCase();
+  const shownRules = store.rules.filter((r) => (!ruleType || r.type === ruleType) && (!ruleCode || r.code.includes(ruleCode)));
 
   const handleToggle = (id: string) => {
     setRaw((cur) => {
@@ -289,14 +294,24 @@ export default function AlertsPage() {
             </span>
           </div>
         )}
-        <div className="panel">
-          {!store.rules.length ? (
-            <p className="muted" style={{ padding: '8px 0' }}>{t('No rules yet. Add one below.')}</p>
-          ) : (
-            store.rules.map((rule) => (
+        {store.rules.length ? (
+          <div className={styles.ruleFilters}>
+            <input type="search" name="rule-code" autoComplete="off" spellCheck={false} autoCapitalize="characters" value={ruleQ} onChange={(e) => setRuleQ(e.target.value)} placeholder={t('Company code, e.g. GP')} aria-label={t('Filter rules by company code')} />
+            <select value={ruleType} onChange={(e) => setRuleType(e.target.value as RuleType | '')} aria-label={t('Filter rules by type')}>
+              <option value="">{t('All rule types')}</option>
+              {(Object.keys(RULE_LABELS) as RuleType[]).map((k) => <option key={k} value={k}>{t(RULE_LABELS[k])}</option>)}
+            </select>
+          </div>
+        ) : null}
+        {!store.rules.length ? (
+          <div className="panel"><p className="muted" style={{ padding: '8px 0' }}>{t('No rules yet. Add one below.')}</p></div>
+        ) : (
+          <Paged rows={shownRules} className="panel" resetKey={ruleQ + '|' + ruleType}>{(pageRows) => !pageRows.length
+            ? <p className={`muted ${styles.noMatch}`} role="status">{t('No rules match these filters.')} <button type="button" className="btn" onClick={() => { setRuleQ(''); setRuleType(''); }}>{t('Clear filters')}</button></p>
+            : pageRows.map((rule) => (
               <div key={rule.id} className={styles.ruleRow}>
                 <div className={styles.ruleDesc}>
-                  <div><b>{t(ruleDesc(rule))}</b></div>
+                  <div><b>{t(ruleDesc(rule))}</b>{data && alreadyTrue(rule, priceByCode[rule.code], dhakaDate()) ? <> <span className="pill s-caution">{t('stop' in rule && rule.stop === 'once' ? 'Already true — you get this alert at the next check' : 'Already true — you get this alert every trading day')}</span></> : null}</div>
                   <div className="small muted">{t(RULE_LABELS[rule.type])}{data && priceNow(rule, priceByCode[rule.code]) ? ` · ${t(priceNow(rule, priceByCode[rule.code])!)}` : ''}</div>
                   {(rule.type === 'price_above' || rule.type === 'price_below') && rule.note ? <div className="small">{t('Your plan')}: {rule.note}</div> : null}
                   {rule.type === 'price_above' || rule.type === 'price_below' ? <div className="small muted">{
@@ -327,9 +342,8 @@ export default function AlertsPage() {
                   </button>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}</Paged>
+        )}
       </section>
 
       {/* Add rule form */}
