@@ -1151,4 +1151,14 @@ export const BN: Record<string, string> = {
   'Not saved: you held only {n} {code} on {date}, so you cannot sell {q}. Check the quantity and date, or add the missing buy first.': 'রাখা হয়নি: {date} তারিখে আপনার কাছে মাত্র {n}টি {code} ছিল, তাই {q}টি বেচা যাবে না। সংখ্যা ও তারিখ দেখুন, বা আগে কেনাটি যোগ করুন।',
   'Not counted, no dividend data for:': 'ধরা হয়নি, লভ্যাংশের তথ্য নেই:',
   'Quantity must be a whole number of shares, from 1 to 10,000,000.': 'সংখ্যা ১ থেকে ১,০০,০০,০০০-এর মধ্যে পূর্ণ শেয়ার হতে হবে।',
+
+  // Category changes and rule grading
+  'Category changes (last 10 trading days)': 'ক্যাটাগরি পরিবর্তন (গত ১০ লেনদেন দিবস)', 'No category changes in the last 10 trading days.': 'গত ১০ লেনদেন দিবসে কোনো ক্যাটাগরি পরিবর্তন হয়নি।',
+  'Source: DSE category in the daily data.': 'সূত্র: দৈনিক তথ্যে DSE-এর ক্যাটাগরি।', 'Category {a} → {b} on {date}': 'ক্যাটাগরি {a} → {b}, {date}',
+  'How each rule did': 'প্রতিটি নিয়মের ফল', 'Rule': 'নিয়ম', 'Result': 'ফল', '+{n} more': '+আরও {n}টি',
+  'Passed: beat DSEX after 20 days': 'উত্তীর্ণ: ২০ লেনদেন দিবস পরে DSEX-এর চেয়ে বেশি', 'Failed: beat DSEX after 20 days': 'অনুত্তীর্ণ: ২০ লেনদেন দিবস পরে DSEX-এর চেয়ে বেশি',
+  'Not enough data yet — {n} of {m} trading days': 'এখনো যথেষ্ট তথ্য নেই — {m} লেনদেন দিবসের মধ্যে {n}',
+  'Not enough data yet — {n} of {m} graded results': 'এখনো যথেষ্ট তথ্য নেই — {m}টি মূল্যায়িত ফলের মধ্যে {n}টি',
+  'Past results of automatic rules, {n} trading days. Not a forecast and not advice.': 'স্বয়ংক্রিয় নিয়মের অতীত ফল, {n} লেনদেন দিবস। পূর্বাভাস নয়, পরামর্শও নয়।',
+  'Results from nearby days overlap, so they are less certain than the counts suggest.': 'কাছাকাছি দিনের ফল একে অপরের সাথে মেলে, তাই সংখ্যা যতটা দেখায় ফল ততটা নিশ্চিত নয়।',
 };

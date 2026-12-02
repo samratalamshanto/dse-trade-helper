@@ -6,6 +6,8 @@ import { listPlans, picksFor } from './planner-service.ts';
 import { rangeFeed, describeMatch, describeRule, rangeLooksWrong, rangeStats, type Owned, type RangeRow, type RangeRule } from './range.ts';
 import type { CompanyRow } from './service.ts';
 import { evaluateRules, type AlertRule } from './alerts.ts';
+import { monthCategoryChanges } from './scorecard-store.ts';
+import type { CategoryChange } from './scorecard.ts';
 
 export const RANGE_DIGEST_MAX = 10;
 import { listCompanies, companyDetail } from './service.ts';
@@ -18,6 +20,7 @@ const TICK_MS = 5 * 60_000;
 const OPEN = 9 * 60 + 30, SUMMARY_AT = 9 * 60 + 45, CLOSE = 15 * 60;
 const QUIET_FROM = 22 * 60, QUIET_UNTIL = 8 * 60;
 const KEEP_KEYS_MS = 30 * 86_400_000;
+const CHANGE_DATE_MAX_AGE_MS = 3 * 86_400_000;
 const STATE_FILE = () => path.join(process.cwd(), 'data', 'notify-state.json');
 
 export interface Clock { date: string; /** next trading day */ tomorrow: string; minutes: number; tradingDay: boolean }
@@ -68,6 +71,8 @@ export interface NotifyInput {
   dataTime?: string | null;
   dataError?: boolean;
   low52Enabled?: boolean;
+  // Category moves from the daily snapshots (newest first); they give an alert the date of the change.
+  categoryChanges?: readonly CategoryChange[];
 }
 export interface Alert { key: string; text: string; code?: string }
 export interface NotifyState {
@@ -81,6 +86,8 @@ export interface NotifyState {
   // Per-user alerts: when the user was told their Google sign-in ended.
   signInAsked?: string;
   low52?: Record<string, number>;
+  // Last DSE category seen per watchlist/owned code; a different one sends one alert.
+  categories?: Record<string, string>;
 }
 
 // Every alert ends with this line, as the site does.
@@ -200,7 +207,22 @@ function buildLow52Text(title: string, blocks: string[], totalMovers: number, ma
   return result;
 }
 
-export function alertsFor(input: NotifyInput, prevActions: Record<string, string>, prevLow52: Record<string, number> = {}): Alert[] {
+const scopeOf = (input: Pick<NotifyInput, 'watchlist' | 'owned'>) => new Set([...input.watchlist, ...input.owned.filter((o) => o.shares > 0).map((o) => o.code)]);
+const categoryKey = (code: string, from: string, to: string, date: string) => `cat:${code}:${from}>${to}:${date}`;
+
+// Watchlist/owned codes whose category differs from the stored one; a code with no stored category is new, not a change.
+function categoryMoves(input: NotifyInput, prev: Record<string, string>) {
+  const scope = scopeOf(input);
+  return (input.companies ?? []).filter((c) => scope.has(c.code) && c.category && prev[c.code] && prev[c.code] !== c.category)
+    .map((c) => {
+      // Only the snapshot of this exact move, and only if recent; an older move with the same target would carry a stale date and key.
+      const snap = input.categoryChanges?.find((x) => x.code === c.code && x.from === prev[c.code] && x.to === c.category);
+      const date = snap && Date.parse(input.clock.date) - Date.parse(snap.date) <= CHANGE_DATE_MAX_AGE_MS ? snap.date : input.clock.date;
+      return { code: c.code, from: prev[c.code], to: c.category, date, key: categoryKey(c.code, prev[c.code], c.category, date) };
+    });
+}
+
+export function alertsFor(input: NotifyInput, prevActions: Record<string, string>, prevLow52: Record<string, number> = {}, prevCategories: Record<string, string> = {}): Alert[] {
   const { clock } = input;
   const out: Alert[] = [];
   // null = session fetch failed: stale on trading days (unknown freshness). undefined = not set by test: not stale.
@@ -263,6 +285,9 @@ export function alertsFor(input: NotifyInput, prevActions: Record<string, string
       out.push({ key: `range:${rule.id}:${clock.date}`, text: [`📊 <b>Your 52-week rule</b>`, escapeHtml(describeRule(rule)), ...lines].join('\n') });
     }
   }
+  for (const m of categoryMoves(input, prevCategories)) {
+    out.push({ key: m.key, text: `🏷️ <b>${escapeHtml(m.code)}</b>: category changed ${escapeHtml(m.from)} → ${escapeHtml(m.to)} (DSE data, ${fmtDate(m.date)}).\nOpen: ${SITE}/c/${encodeURIComponent(m.code)}` });
+  }
   if (!isStale && input.low52Enabled !== false) {
     const bands = low52Bands(input);
     const companyMap = new Map((input.companies ?? []).map((c) => [c.code, c]));
@@ -320,7 +345,7 @@ export function summaryText(input: NotifyInput): string {
 
 // Everything due and not yet sent; quiet hours hold everything back (nothing here is urgent enough to wake the owner).
 export function decide(input: NotifyInput, state: NotifyState): { due: Alert[]; held: Alert[] } {
-  const all = alertsFor(input, state.actions, state.low52 ?? {});
+  const all = alertsFor(input, state.actions, state.low52 ?? {}, state.categories ?? {});
   if (summaryDue(input.clock)) all.push({ key: `summary:${input.clock.date}`, text: summaryText(input) });
   const fresh = all.filter((a) => !state.sent[a.key]);
   return isQuiet(input.clock) ? { due: [], held: fresh } : { due: fresh, held: [] };
@@ -362,7 +387,15 @@ export function nextState(state: NotifyState, input: NotifyInput, sentKeys: stri
       }
     }
   }
-  return { ...state, sent, actions, low52, lastRun: nowIso, lastSent: sentKeys.length ? nowIso : state.lastSent, pending: unsent.length };
+  // A change is stored once its alert went out, so an unsent one retries; no company list keeps the old values.
+  const prevCats = state.categories ?? {};
+  const unsentCat = new Set(categoryMoves(input, prevCats).filter((m) => !sentKeys.includes(m.key)).map((m) => m.code));
+  const rows = new Map((input.companies ?? []).map((c) => [c.code, c.category]));
+  const categories = input.companies ? Object.fromEntries([...scopeOf(input)].flatMap((code) => {
+    const now = unsentCat.has(code) ? prevCats[code] : rows.get(code) || prevCats[code];
+    return now ? [[code, now]] : [];
+  })) : prevCats;
+  return { ...state, sent, actions, low52, categories, lastRun: nowIso, lastSent: sentKeys.length ? nowIso : state.lastSent, pending: unsent.length };
 }
 
 export function readState(file = STATE_FILE()): NotifyState {
@@ -414,6 +447,13 @@ function pickReason(p: { position52: number | null; vsSma20Pct: number | null })
   return 'below its 20-day average';
 }
 
+function snapshotCategoryChanges(): CategoryChange[] {
+  try { return monthCategoryChanges(); } catch (e) {
+    console.warn('notify: category snapshots unreadable; alerts use today as the date', e);
+    return [];
+  }
+}
+
 async function gather(clock: Clock, budget: number | null | undefined): Promise<NotifyInput> {
   let livePriceError = false, sessionError = false, companyError = false;
   const [trades, plans, live, session, companyResult, prefs] = await Promise.all([
@@ -454,6 +494,7 @@ async function gather(clock: Clock, budget: number | null | undefined): Promise<
     dataTime: session?.dataTime ?? null,
     dataError,
     low52Enabled: prefs?.low52Alerts !== false,
+    categoryChanges: snapshotCategoryChanges(),
   };
 }
 

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dashboard, listCompanies } from './service.ts';
 import { allCompanies, ownDir, SHARED_DIR } from './store.ts';
-import { scorecard, snapshotDue, validSnapshot, type DaySnapshot } from './scorecard.ts';
+import { categoryChanges, gradeRules, scorecard, snapshotDue, validSnapshot, type CategoryChange, type DaySnapshot } from './scorecard.ts';
+import { dhakaToday } from './dhaka.ts';
 
 // Written to this process's own folder (store.ownDir); read from it and the committed data/scorecard.
 const dir = () => path.join(process.cwd(), ownDir(), 'scorecard');
@@ -30,11 +31,13 @@ export function readAll(): DaySnapshot[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+let changeCache: { at: number; snaps: DaySnapshot[]; changes: CategoryChange[] } | null = null;
 function save(s: DaySnapshot): string {
   fs.mkdirSync(dir(), { recursive: true });
   const file = path.join(dir(), s.date + '.json');
   fs.writeFileSync(file + '.tmp', JSON.stringify(s));
   fs.renameSync(file + '.tmp', file);
+  changeCache = null; // a new day may add a change; home and Telegram read the same list
   return file;
 }
 
@@ -50,7 +53,7 @@ export async function takeSnapshot(): Promise<{ date: string; taken: boolean; ca
   const file = path.join(dir(), snap.date + '.json');
   if (readDirs().some((d) => fs.existsSync(path.join(d, snap.date + '.json')))) return { date: snap.date, taken: false, calls: readAll().find((s) => s.date === snap.date)?.calls.length ?? 0, file: path.relative(process.cwd(), file) };
   const { rows } = await listCompanies();
-  const full = validSnapshot({ ...snap, calls: rows.map((r) => ({ code: r.code, signal: r.signal, score: r.score, fraud: r.fraud, price: r.price })) }) as DaySnapshot;
+  const full = validSnapshot({ ...snap, calls: rows.map((r) => ({ code: r.code, signal: r.signal, score: r.score, fraud: r.fraud, price: r.price, category: r.category, pass: r.pass })) }) as DaySnapshot;
   return { date: full.date, taken: true, calls: full.calls.length, file: path.relative(process.cwd(), save(full)) };
 }
 
@@ -59,8 +62,32 @@ export function scorecardReport() {
   const closes = Object.fromEntries(Object.values(allCompanies()).map((c) => [c.code, (c.series || []).map((p) => ({ date: p.date, price: p.price }))]));
   return {
     ...scorecard(snaps, closes),
+    rules: gradeRules(snaps, closes),
     note: 'Each call is graded against the DSEX index after 1, 5 and 20 trading days. Excess = stock return minus DSEX return. Research is right when the stock beat DSEX; caution and avoid are right when it lagged. Neutral is not graded. Pending = call-and-horizon pairs still waiting for later sessions. Learning aid, not investment advice.',
   };
+}
+
+const RECENT_TRADING_DAYS = 10, COMPANY_CHANGE_DAYS = 30, DAY_MS = 86_400_000;
+// Snapshots change once a day; the dashboard and company pages reuse one read for CHECK_EVERY_MS.
+function changes() {
+  if (!changeCache || Date.now() - changeCache.at > CHECK_EVERY_MS) {
+    const snaps = readAll();
+    changeCache = { at: Date.now(), snaps, changes: categoryChanges(snaps) };
+  }
+  return changeCache;
+}
+
+// Category moves in the last 10 snapshot days, newest first.
+export function recentCategoryChanges(): CategoryChange[] {
+  const { snaps, changes: all } = changes();
+  const from = snaps.at(-RECENT_TRADING_DAYS)?.date ?? '';
+  return all.filter((c) => c.date >= from).reverse();
+}
+
+// Category moves in the last 30 calendar days, newest first: the per-stock line on company, watchlist and portfolio pages.
+export function monthCategoryChanges(): CategoryChange[] {
+  const from = dhakaToday(Date.now() - COMPANY_CHANGE_DAYS * DAY_MS);
+  return changes().changes.filter((c) => c.date >= from).reverse();
 }
 
 let running = false;

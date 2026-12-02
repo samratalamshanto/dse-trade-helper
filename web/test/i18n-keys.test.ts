@@ -10,7 +10,7 @@ const FILES = [
   'components/company/CompanyView.tsx', 'components/company/Overview.tsx', 'components/company/Valuation.tsx', 'components/company/SafetyOwners.tsx',
   'components/planner/BuyPlanner.tsx', 'components/planner/DashboardCards.tsx',
   'components/portfolio/LimitsPanel.tsx', 'components/portfolio/MyData.tsx', 'components/portfolio/SyncPanel.tsx', 'components/portfolio/Summary.tsx',
-  'components/HoldingsToday.tsx', 'components/CompanyCard.tsx', 'components/LastBuy.tsx', 'components/Topbar.tsx', 'components/Pager.tsx',
+  'components/HoldingsToday.tsx', 'components/CompanyCard.tsx', 'components/LastBuy.tsx', 'components/Topbar.tsx', 'components/Pager.tsx', 'components/CategoryChange.tsx',
   'components/home/MarketCards.tsx', 'components/home/RatesStrip.tsx',
 ];
 

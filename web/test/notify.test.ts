@@ -788,3 +788,52 @@ test('nextState: quiet-hours run with no sent keys leaves low52 unchanged', () =
   const s = nextState(prevState, night, [], [], '2026-11-19T17:00:00.000Z');
   assert.equal(s.low52?.GP, 10, 'quiet hours: low52 unchanged');
 });
+
+test('category change: first run stores without sending; a change of a watched or owned code sends once', () => {
+  const companies = [{ code: 'XYZ', category: 'B' }, { code: 'OWN', category: 'A' }, { code: 'OUT', category: 'Z' }] as never;
+  const scope = { watchlist: ['XYZ'], owned: [{ code: 'OWN', shares: 5, avgCost: 10 }], companies };
+  const first = base(scope);
+  assert.deepEqual(decide(first, emptyState()).due.filter((a) => a.key.startsWith('cat:')), []);
+  const s1 = nextState(emptyState(), first, [], [], '2026-11-19T04:00:00.000Z');
+  assert.deepEqual(s1.categories, { XYZ: 'B', OWN: 'A' });
+
+  const moved = base({ ...scope, companies: [{ code: 'XYZ', category: 'Z' }, { code: 'OWN', category: 'A' }, { code: 'OUT', category: 'A' }] as never });
+  const due = decide(moved, s1).due.filter((a) => a.key.startsWith('cat:'));
+  assert.equal(due.length, 1);
+  assert.match(due[0].text, /^🏷️ <b>XYZ<\/b>: category changed B → Z \(DSE data, 19 Nov 2026\)\.\nOpen: \S+\/c\/XYZ$/);
+  // Not sent (quiet hours or a failed send): the old category stays, so it retries.
+  assert.equal(nextState(s1, moved, [], due, '2026-11-19T04:05:00.000Z').categories?.XYZ, 'B');
+  const s2 = nextState(s1, moved, [due[0].key], [], '2026-11-19T04:05:00.000Z');
+  assert.equal(s2.categories?.XYZ, 'Z');
+  assert.deepEqual(decide(moved, s2).due.filter((a) => a.key.startsWith('cat:')), []);
+});
+
+test('category change: the alert carries the snapshot date of the change, not the run date', () => {
+  const input = base({ watchlist: ['XYZ'], companies: [{ code: 'XYZ', category: 'Z' }] as never, categoryChanges: [{ code: 'XYZ', from: 'B', to: 'Z', date: '2026-11-18' }] });
+  const due = decide(input, { ...emptyState(), categories: { XYZ: 'B' } }).due.filter((a) => a.key.startsWith('cat:'));
+  assert.equal(due.length, 1);
+  assert.match(due[0].text, /category changed B → Z \(DSE data, 18 Nov 2026\)/);
+  assert.equal(nextState({ ...emptyState(), categories: { XYZ: 'B' } }, input, [due[0].key], [], '2026-11-19T04:00:00.000Z').categories?.XYZ, 'Z');
+});
+
+test('category change: A→Z→A→Z with no snapshot of the latest move is sent, dated today, not with the old A→Z date or key', () => {
+  const history = [{ code: 'XYZ', from: 'Z', to: 'A', date: '2026-11-10' }, { code: 'XYZ', from: 'A', to: 'Z', date: '2026-11-05' }];
+  const oldKey = 'cat:XYZ:A>Z:2026-11-05';
+  const state = { ...emptyState(), categories: { XYZ: 'A' }, sent: { [oldKey]: '2026-11-05T09:00:00.000Z' } };
+  const input = base({ watchlist: ['XYZ'], companies: [{ code: 'XYZ', category: 'Z' }] as never, categoryChanges: history });
+  const due = decide(input, state).due.filter((a) => a.key.startsWith('cat:'));
+  assert.equal(due.length, 1);
+  assert.notEqual(due[0].key, oldKey);
+  assert.match(due[0].text, /category changed A → Z \(DSE data, 19 Nov 2026\)/);
+});
+
+test('category change: a snapshot of the same move older than 3 days is not used for the date', () => {
+  const input = base({ watchlist: ['XYZ'], companies: [{ code: 'XYZ', category: 'Z' }] as never, categoryChanges: [{ code: 'XYZ', from: 'B', to: 'Z', date: '2026-11-12' }] });
+  const due = decide(input, { ...emptyState(), categories: { XYZ: 'B' } }).due.filter((a) => a.key.startsWith('cat:'));
+  assert.match(due[0].text, /\(DSE data, 19 Nov 2026\)/);
+});
+
+test('category change: no company list keeps the stored categories', () => {
+  const s = nextState({ ...emptyState(), categories: { XYZ: 'B' } }, base({ watchlist: ['XYZ'] }), [], [], '2026-11-19T04:00:00.000Z');
+  assert.deepEqual(s.categories, { XYZ: 'B' });
+});

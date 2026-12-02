@@ -1,5 +1,6 @@
 import { directorActivity, isEmptyDeclaration } from './announcements.ts';
 import { flagCountText } from './glossary.ts';
+import { CHECK_LABELS, SPONSOR_MIN_PCT, type CheckKey } from './check-keys.ts';
 import { DHAKA_OFFSET_MS, dhakaToday } from './dhaka.ts';
 import { bonusFactor, pbAtYearEnd, payoutPct, roePct, trendChange } from './financial-trends.ts';
 import { lastYearOf, oneYearChange, traded } from './price-history.ts';
@@ -9,7 +10,6 @@ export { dividendStatus } from './announcements.ts';
 
 const LIQUID_DAILY_VALUE_BDT = 1_000_000;
 const toDhaka = (d: Date): Date => new Date(d.getTime() + DHAKA_OFFSET_MS);
-const SPONSOR_MIN_PCT = 30;
 const SMALL_PAID_UP_BDT = 300_000_000;
 const TRADING_DAYS_MONTH = 22;
 const TRADING_DAYS_QUARTER = 63;
@@ -238,20 +238,22 @@ function fraudFlags(c: Company, m: Metrics, now: Date): { level: 'clean' | 'susp
   return { level, flags };
 }
 
+const rule = (key: CheckKey) => ({ key, label: CHECK_LABELS[key] });
+
 function qualityChecks(c: Company, m: Metrics, zone: PricePosition['zone']): Check[] {
   const peLimit = m.avgPastPe ? Math.min(OWN_PE_STRETCH * m.avgPastPe, STRETCHED_PE) : STRETCHED_PE;
   const stretched = m.pe == null || m.pe > peLimit || (m.pb ?? 0) > STRETCHED_PB;
   const ranUp = (m.change1y ?? 0) >= RUN_UP_1Y;
   return [
-    { ok: c.category === 'A', label: 'Category A', detail: `Category ${c.category}`, why: 'A means the company holds AGMs and pays at least 10% dividend.' },
-    { ok: m.epsAllPositive && !m.interimLoss, label: 'Profit every year (5 years)', detail: `EPS ৳ ${(m.epsYears ?? []).map((y) => y.eps).join(' → ')}${m.interim ? ` · latest ${m.interim.label} EPS ৳${m.interim.value}` : ''}`, why: 'A company that never makes a loss, including in its latest quarters, is less risky.' },
-    { ok: m.epsGrowing, label: 'Earnings growing', detail: m.epsCagr != null ? growthText(m) : 'not enough data', why: 'Your share is worth more when the profit per share grows.' },
-    { ok: (m.dividendYears ?? 0) >= 3, label: 'Dividend in 3+ of last 5 years', detail: `${m.dividendYears} of the last 5 years`, why: 'A steady dividend shows real cash, not just paper profit.' },
-    { ok: (m.sponsorNow ?? 0) >= SPONSOR_MIN_PCT, label: `Sponsors hold ${SPONSOR_MIN_PCT}%+`, detail: m.sponsorNow != null ? `${m.sponsorNow}%` : 'unknown', why: `BSEC requires sponsors to hold at least ${SPONSOR_MIN_PCT}% together. Owners keep a stake.` },
-    { ok: !stretched && !ranUp && zone !== 'high', label: 'Price not stretched',
+    { ok: c.category === 'A', ...rule('catA'), detail: `Category ${c.category}`, why: 'A means the company holds AGMs and pays at least 10% dividend.' },
+    { ok: m.epsAllPositive && !m.interimLoss, ...rule('profit'), detail: `EPS ৳ ${(m.epsYears ?? []).map((y) => y.eps).join(' → ')}${m.interim ? ` · latest ${m.interim.label} EPS ৳${m.interim.value}` : ''}`, why: 'A company that never makes a loss, including in its latest quarters, is less risky.' },
+    { ok: m.epsGrowing, ...rule('growth'), detail: m.epsCagr != null ? growthText(m) : 'not enough data', why: 'Your share is worth more when the profit per share grows.' },
+    { ok: (m.dividendYears ?? 0) >= 3, ...rule('dividend'), detail: `${m.dividendYears} of the last 5 years`, why: 'A steady dividend shows real cash, not just paper profit.' },
+    { ok: (m.sponsorNow ?? 0) >= SPONSOR_MIN_PCT, ...rule('sponsor'), detail: m.sponsorNow != null ? `${m.sponsorNow}%` : 'unknown', why: `BSEC requires sponsors to hold at least ${SPONSOR_MIN_PCT}% together. Owners keep a stake.` },
+    { ok: !stretched && !ranUp && zone !== 'high', ...rule('notStretched'),
       detail: `P/E ${m.pe == null ? '—' : round(m.pe)} (limit ${round(peLimit)}), P/B ${m.pb == null ? '—' : round(m.pb)} (limit ${STRETCHED_PB})${zone === 'high' ? ', P/E high in its 5-year range' : ''}${ranUp ? `, price up ${m.change1y}% in a year` : ''}`,
       why: 'Even a great company can be priced above its own usual P/E, its book value, or after it has doubled in a year.' },
-    { ok: (m.avgDailyValue ?? 0) >= LIQUID_DAILY_VALUE_BDT, label: 'Easy to buy and sell', detail: m.avgDailyValue == null ? 'unknown' : `৳${round(m.avgDailyValue / 1e7, m.avgDailyValue >= 1e7 ? 1 : 2)} cr traded a day`, why: 'Thin trading: prices can jump between trades.' },
+    { ok: (m.avgDailyValue ?? 0) >= LIQUID_DAILY_VALUE_BDT, ...rule('liquid'), detail: m.avgDailyValue == null ? 'unknown' : `৳${round(m.avgDailyValue / 1e7, m.avgDailyValue >= 1e7 ? 1 : 2)} cr traded a day`, why: 'Thin trading: prices can jump between trades.' },
   ];
 }
 
@@ -315,7 +317,7 @@ export function analyze(c: Company, sectorPe: number | null, now = new Date()): 
   const m = metrics(c, now);
   const fraud = fraudFlags(c, m, now);
   const checks = qualityChecks(c, m, pricePosition(c, m).zone);
-  checks.push({ ok: fraud.level === 'clean', label: 'No warning signs', detail: `${fraud.flags.length} flag(s)`, why: 'Any warning sign removes a company from the list of companies that pass all checks.' });
+  checks.push({ ok: fraud.level === 'clean', ...rule('clean'), detail: `${fraud.flags.length} flag(s)`, why: 'Any warning sign removes a company from the list of companies that pass all checks.' });
   const reasons: Reason[] = [];
   const add = (tone: string, text: string) => reasons.push({ tone, text });
   if (m.epsNow == null) add('warn', `${NOT_RATED}. Some companies, such as life insurers, do not report EPS, so the profit checks cannot run.`);

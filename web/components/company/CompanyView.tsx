@@ -14,6 +14,7 @@ import { Details } from '@/components/company/Details';
 import Link from 'next/link';
 import { bnDigits, useLang } from '@/components/i18n';
 import { WatchButton } from '@/components/Watchlist';
+import { CategoryChangeLine } from '@/components/CategoryChange';
 import { scrollFade } from '@/components/scroll-fade';
 import { fmt, fmtDateLang, scoreRefs, sectorName } from '@/components/format';
 import { CATEGORY_TEXT, flagCountText } from '@/lib/glossary';
@@ -82,6 +83,7 @@ export function CompanyView({ code }: { code: string }) {
         <div className="hero-top">
           <div className="hero-name"><h1 title={c.name}>{c.name}</h1><div className="muted mono small">{c.code} · {t(sectorName(c.sector))} · {t('Category')} {c.category} · {t('Listed')} {c.listingYear}</div>
             {CATEGORY_TEXT[c.category] ? <div className={`small ${c.category === 'Z' ? 't-bad' : 'muted'}`}>{t(CATEGORY_TEXT[c.category])}</div> : null}
+            <CategoryChangeLine code={c.code} />
             <div className="hero-actions"><WatchButton code={c.code} withText /><Link className="btn" href={'/compare?codes=' + encodeURIComponent(c.code)}>{t('Compare with others')}</Link></div></div>
           <div className="hero-price"><div className="mono" style={{ fontSize: 28, fontWeight: 600 }}>৳{fmt(c.price)}</div><div className="mono small"><ChangeText pct={c.changePct} suffix={' ' + t(d.today?.live ? 'today' : 'last session')} /></div>
             <div className="small muted">{t('DSE data')}: {d.session?.dataTime ? t(d.session.dataTime) : fmtDateLang(d.session?.sessionDate, lang)} · {t('source')} dse.com.bd</div>

@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { Tr } from '@/components/Tr';
-import { useLang } from '@/components/i18n';
+import { bnDigits, useLang } from '@/components/i18n';
 import { useApi } from '@/components/AppProvider';
 import { Skeleton } from '@/components/ui';
 import { fmt, fmtDateLang, signed, tone } from '@/components/format';
-import { GRADED_SIGNALS, HORIZONS, scorecardTooEarly, weakestGroup, type Grade, type Scorecard } from '@/lib/scorecard';
+import { GRADED_SIGNALS, HORIZONS, RULE_HORIZON, RULE_MIN_GRADED, SCORECARD_MIN_DAYS, ruleTooEarly, scorecardTooEarly, weakestGroup, type Grade, type Group, type RuleGrade, type Scorecard } from '@/lib/scorecard';
+import { CHECK_LABELS } from '@/lib/check-keys';
 
-type Report = Scorecard & { note: string; session?: null };
+type Report = Scorecard & { note: string; rules?: RuleGrade[]; session?: null };
 
 // Below this many graded calls a percentage moves a lot with each new call.
 const SMALL_SAMPLE = 30;
@@ -31,6 +32,40 @@ function CallList({ title, list }: { title: string; list: Grade[] }) {
           <span className="small muted">{t(g.right ? '✓ right' : '✗ wrong')}</span>
         </li>))}</ul> : <p className="muted small"><Tr text="None yet." /></p>}
     </div>
+  );
+}
+
+function RuleTable({ rules }: { rules: RuleGrade[] }) {
+  const { t, lang } = useLang();
+  const pct = (x: number) => (lang === 'bn' ? bnDigits(fmt(x, 0)) : fmt(x, 0));
+  const cell = (g: Group | undefined) => (g?.pctRight == null ? '—' : `${t(`${g.right} of ${g.n}`)} (${pct(g.pctRight)}%)`);
+  const waiting = (r: RuleGrade) => {
+    const g = r.byHorizon[RULE_HORIZON];
+    return r.days <= SCORECARD_MIN_DAYS ? t(`Not enough data yet — ${r.days} of ${SCORECARD_MIN_DAYS} trading days`)
+      : t(`Not enough data yet — ${(g?.passed.n ?? 0) + (g?.failed.n ?? 0)} of ${RULE_MIN_GRADED} graded results`);
+  };
+  const allEarly = rules.every(ruleTooEarly);
+  const days = rules[0]?.days ?? 0;
+  return (
+    <section className="panel table-wrap rule-grades" aria-labelledby="sc-rules">
+      <h2 id="sc-rules"><Tr text="How each rule did" /></h2>
+      <table className="cards">
+        <thead><tr><th><Tr text="Rule" /></th>{allEarly ? <th><Tr text="Result" /></th>
+          : <><th className="n"><Tr text="Passed: beat DSEX after 20 days" /></th><th className="n"><Tr text="Failed: beat DSEX after 20 days" /></th></>}</tr></thead>
+        <tbody>{rules.map((r) => {
+          const g = r.byHorizon[RULE_HORIZON];
+          return (
+            <tr key={r.key}>
+              <td>{t(CHECK_LABELS[r.key])}</td>
+              {ruleTooEarly(r) ? <td colSpan={allEarly ? 1 : 2} className="muted small rule-wide" data-label={t('Result')}>{waiting(r)}</td>
+                : <><td className="n mono" data-label={t('Passed: beat DSEX after 20 days')}>{cell(g?.passed)}</td><td className="n mono" data-label={t('Failed: beat DSEX after 20 days')}>{cell(g?.failed)}</td></>}
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <p className="small muted">{t(`Past results of automatic rules, ${days} trading days. Not a forecast and not advice.`)}{' '}
+        <Tr text="Results from nearby days overlap, so they are less certain than the counts suggest." /></p>
+    </section>
   );
 }
 
@@ -107,6 +142,7 @@ export default function ScorecardPage() {
           ) : null}
         </>
       )}
+      {d.rules ? <RuleTable rules={d.rules} /> : null}
     </>
   );
 }

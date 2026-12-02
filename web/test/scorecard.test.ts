@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gradeAll, isRight, scorecard, scorecardTooEarly, snapshotDue, validSnapshot, weakestGroup, type DaySnapshot } from '../lib/scorecard.ts';
+import { CHECK_KEYS } from '../lib/check-keys.ts';
+import { byCategoryImportance, categoryChanges, categoryDown, gradeAll, gradeRules, ruleTooEarly, isRight, scorecard, scorecardTooEarly, snapshotDue, validSnapshot, weakestGroup, type DaySnapshot } from '../lib/scorecard.ts';
 
 const call = (code: string, signal: string, price: number) => ({ code, signal, score: 50, fraud: 'clean', price });
 const day = (date: string, dsex: number, calls: ReturnType<typeof call>[]): DaySnapshot => ({ date, dsex, calls });
@@ -132,4 +133,68 @@ test('scorecard figures wait for 20 trading days', () => {
   assert.equal(scorecardTooEarly(0), true);
   assert.equal(scorecardTooEarly(19), true);
   assert.equal(scorecardTooEarly(20), false);
+});
+
+const cat = (code: string, category?: string, pass?: string[]) => ({ ...call(code, 'neutral', 10), ...(category ? { category } : {}), ...(pass ? { pass } : {}) });
+
+test('category changes: old files without a category, first appearance and no change give nothing; A→Z and Z→B are listed', () => {
+  const snaps = [
+    day('2026-11-16', 1000, [cat('AAA'), cat('BBB')]),
+    day('2026-11-17', 1000, [cat('AAA', 'A'), cat('BBB', 'Z')]),
+    day('2026-11-18', 1000, [cat('AAA', 'A'), cat('BBB', 'Z'), cat('NEW', 'N')]),
+    day('2026-11-19', 1000, [cat('AAA', 'Z'), cat('NEW', 'N')]),
+    day('2026-11-20', 1000, [cat('AAA', 'Z'), cat('BBB', 'B')]),
+  ];
+  assert.deepEqual(categoryChanges(snaps), [
+    { code: 'AAA', from: 'A', to: 'Z', date: '2026-11-19' },
+    { code: 'BBB', from: 'Z', to: 'B', date: '2026-11-20' },
+  ]);
+});
+
+test('a move toward Z is down (amber); a move away from Z or between B and N is not', () => {
+  assert.deepEqual([['A', 'B'], ['B', 'Z'], ['N', 'Z'], ['A', 'Z']].map(([from, to]) => categoryDown({ from, to })), [true, true, true, true]);
+  assert.deepEqual([['B', 'A'], ['Z', 'B'], ['N', 'A'], ['B', 'N']].map(([from, to]) => categoryDown({ from, to })), [false, false, false, false]);
+});
+
+test('validSnapshot keeps old calls, and drops only a malformed category or pass, not the call', () => {
+  const s = validSnapshot({ date: '2026-11-16', dsex: 1000, calls: [call('OLD', 'neutral', 10), cat('NEW', 'A', ['profit']), { ...call('BAD', 'neutral', 10), category: 7, pass: 'profit' }] });
+  assert.deepEqual(s?.calls.map((c) => [c.code, c.category, c.pass]), [['OLD', undefined, undefined], ['NEW', 'A', ['profit']], ['BAD', undefined, undefined]]);
+  assert.equal('pass' in (s?.calls[2] ?? {}), false);
+});
+
+// 23 trading days, DSEX flat. AAA passes "profit" and rises 1 a day; BBB fails it and falls. Day 0 is an old file without check results.
+const ruleSnaps = (n: number) => Array.from({ length: n }, (_, i) => day(`2026-10-${String(i + 1).padStart(2, '0')}`, 1000, i === 0 ? [cat('AAA'), cat('BBB')] : [
+  { ...cat('AAA', 'A', ['profit', 'catA']), price: 100 + i },
+  { ...cat('BBB', 'B', []), price: 100 - i },
+]));
+
+test('rule grading: passed vs failed share that beat DSEX after 20 days; days counts only snapshots with check results', () => {
+  const rules = gradeRules(ruleSnaps(23));
+  assert.deepEqual(rules.map((r) => r.key), CHECK_KEYS);
+  const profit = rules.find((r) => r.key === 'profit')!;
+  assert.equal(profit.days, 22);
+  // Index 1 and 2 have check results and a snapshot 20 days later.
+  const g = profit.byHorizon[20];
+  assert.deepEqual([g.passed.n, g.passed.right, g.passed.pctRight], [2, 2, 100]);
+  assert.deepEqual([g.failed.n, g.failed.right, g.failed.pctRight], [2, 0, 0]);
+  assert.ok(Math.abs((g.passed.avgExcess as number) - ((121 / 101 - 1) * 100 + (122 / 102 - 1) * 100) / 2) < 1e-9);
+  const liquid = rules.find((r) => r.key === 'liquid')!;
+  assert.deepEqual([liquid.byHorizon[20].passed.n, liquid.byHorizon[20].failed.n], [0, 4]);
+});
+
+test('a rule is too early at 20 days of data (no 20-day grade exists yet) and with fewer than 30 graded companies', () => {
+  const r20 = gradeRules(ruleSnaps(21)).find((r) => r.key === 'profit')!;
+  assert.equal(r20.days, 20);
+  assert.equal(r20.byHorizon[20].passed.n, 0);
+  assert.equal(ruleTooEarly(r20), true);
+  const at = (days: number, n: number) => ({ key: 'profit' as const, days, byHorizon: { 20: { passed: { n, right: 0, pctRight: 0, avgExcess: 0 }, failed: { n: 0, right: 0, pctRight: null, avgExcess: null } } } });
+  assert.equal(ruleTooEarly(at(21, 29)), true);
+  assert.equal(ruleTooEarly(at(21, 30)), false);
+  assert.equal(ruleTooEarly(at(20, 500)), true);
+});
+
+test('home order: moves into Z first, then newest, then code', () => {
+  const ch = (code: string, to: string, date: string) => ({ code, from: 'A', to, date });
+  const list = [ch('BBB', 'B', '2026-12-01'), ch('AAA', 'B', '2026-12-01'), ch('ZZZ', 'Z', '2026-11-20'), ch('NEW', 'B', '2026-11-25'), ch('ZAA', 'Z', '2026-11-28')];
+  assert.deepEqual([...list].sort(byCategoryImportance).map((c) => c.code), ['ZAA', 'ZZZ', 'AAA', 'BBB', 'NEW']);
 });

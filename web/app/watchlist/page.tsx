@@ -17,6 +17,7 @@ import type { MarketSession } from '@/lib/dse';
 import { CompanySearch } from '@/components/CompanySearch';
 import { PositionBar } from '@/components/PositionBar';
 import { rangeStats } from '@/lib/range';
+import { CategoryChangePill } from '@/components/CategoryChange';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Calendar { upcoming: CalendarRow[]; recent: CalendarRow[]; session: MarketSession | null }
@@ -98,6 +99,7 @@ export default function WatchlistPage() {
                 <td><div className="co-cell"><WatchButton code={code} /><div>
                   <a className="mono" href={'/c/' + encodeURIComponent(code)} onClick={(e) => e.stopPropagation()}><b>{code}</b></a>
                   <div className="small muted">{r ? `${r.name} · ${t(sectorName(r.sector))} · ${t('Cat')}\u00a0${r.category}` : t(data ? 'Not in the latest DSE list' : 'Loading…')}</div>
+                  <CategoryChangePill code={code} />
                   <div className="small" onClick={(e) => e.stopPropagation()}>
                     <a href={'/alerts?type=price_below&code=' + encodeURIComponent(code)} className="muted">{t('Alert if it falls')}</a>
                     {' · '}

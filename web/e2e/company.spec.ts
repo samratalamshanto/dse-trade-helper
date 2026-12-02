@@ -73,5 +73,12 @@ test.describe('/c/GP', () => {
     const res = await page.goto('/c/NOSUCH');
     expect(res?.status()).toBe(404);
   });
+
+  test('a category change in the last 30 days shows one pill near the category: amber when it moves down', async ({ page }) => {
+    await page.route('**/api/category-changes', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ changes: [{ code: 'GP', from: 'A', to: 'Z', date: '2026-12-01' }] }) }));
+    await page.goto('/c/GP');
+    await expect(page.locator('.hero .cat-change .pill')).toHaveText('Category A → Z on 1 Dec 2026');
+    await expect(page.locator('.hero .cat-change .pill')).toHaveClass(/s-caution/);
+  });
   });
 });
