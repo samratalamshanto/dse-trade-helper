@@ -14,6 +14,7 @@ const FILES = [
   'components/portfolio/SellSection.tsx',
   'components/HoldingsToday.tsx', 'components/CompanyCard.tsx', 'components/LastBuy.tsx', 'components/Topbar.tsx', 'components/Pager.tsx', 'components/CategoryChange.tsx',
   'components/home/MarketCards.tsx', 'components/home/RatesStrip.tsx',
+  'components/ui.tsx', 'components/read-answer.ts', 'app/global-error.tsx', 'app/error.tsx', 'app/plans/page.tsx',
 ];
 
 // "${x}" parts and "{name}" parts count as one placeholder, and so do several in a row.

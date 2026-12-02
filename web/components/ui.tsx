@@ -92,6 +92,16 @@ export function Skeleton({ label = 'Loading…', rows = 6 }: { label?: string; r
   );
 }
 
+// A failed load: a plain message with its Retry button beside it, so the fix sits next to the problem.
+export function RetryNote({ children, onRetry, busy = false }: { children: ReactNode; onRetry: () => void; busy?: boolean }) {
+  return (
+    <div className="note bad retry" role="alert">
+      <span>{children}</span>
+      <button type="button" className="btn" disabled={busy} onClick={onRetry}><Tr text="Retry" /></button>
+    </div>
+  );
+}
+
 // Small "i" that shows a plain-language explanation on hover or keyboard focus.
 export function Info({ text }: { text: string }) {
   return <TrInfo text={text} />;

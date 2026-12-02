@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { MarketSession } from '@/lib/dse';
 import { refreshDue } from '@/components/format';
+import { NO_ANSWER, readAnswer } from '@/components/read-answer';
 
 const AUTO_REFRESH_MS = 60_000;
 const MIN_VISIBLE_REFRESH_GAP_MS = 30_000;
@@ -69,11 +70,7 @@ function load(url: string, tick: number): Promise<unknown> {
   let pending = inflight.get(key);
   if (!pending) {
     pending = fetch(url)
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error((body as { error?: string }).error || `Request failed (${res.status})`);
-        return body;
-      })
+      .then(readAnswer, () => Promise.reject(new Error(NO_ANSWER)))
       .finally(() => setTimeout(() => inflight.delete(key), SETTLED_REUSE_MS));
     inflight.set(key, pending);
   }
