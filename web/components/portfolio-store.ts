@@ -9,11 +9,11 @@ import { dhakaToday } from '@/lib/dhaka';
 import { encodeAlertStore, parseAlertStore } from '@/lib/alerts';
 import { mergeData, toBackup, type Backup, type MyData } from '@/lib/backup';
 import { splitPlans, splitTrades, type Split } from '@/lib/browser-data';
-import { MAX_BROWSER_PLANS, validatePlan, type SavedPlan } from '@/lib/plans';
+import { boughtSince, MAX_BROWSER_PLANS, planStatus, validatePlan, type SavedPlan } from '@/lib/plans';
 import { parseWatchlist } from '@/lib/watchlist';
 import { PREFS_SYNCED_STORE } from '@/lib/prefs';
 import { parseSettings, settingsFromRows, type LimitSettings } from '@/lib/positions';
-import { dropOversold, MAX_BROWSER_TRADES, oversellError, splitNew, validateTrade, type Account, type Trade, type TradeInput } from '@/lib/trades';
+import { dropOversold, holdingsFrom, MAX_BROWSER_TRADES, oversellError, splitNew, validateTrade, type Account, type Trade, type TradeInput } from '@/lib/trades';
 
 // One source at a time: this browser stores (the server still does the maths, /api/portfolio/*), or the Sheet when a key is saved.
 export type Mode = 'browser' | 'sheet';
@@ -105,6 +105,15 @@ export async function listTrades(account: Account = 'real'): Promise<TradesList>
   return call<TradesList>('', '/api/portfolio/value', post({ trades, settings, account }));
 }
 
+// Browser mode, when the pricing call fails: the same list from this browser's trades, without prices. Sheet mode: null.
+export function unpricedTrades(account: Account): TradesList | null {
+  if (sheetKey() != null) return null;
+  const trades = browserTrades().filter((t) => (t.account ?? 'real') === account).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const { holdings, warnings } = holdingsFrom(trades);
+  const shown = holdings.filter((h) => h.shares > 0 || h.realised !== 0).map((h) => ({ ...h, price: null, value: null, unrealised: null }));
+  return { trades, holdings: shown, warnings, badRows: [], settings: browserLimits() };
+}
+
 // form: the Add/Edit trade fields as typed, with account.
 export async function saveTrade(form: Record<string, string>, id: string | null = null): Promise<void> {
   const key = sheetKey();
@@ -174,6 +183,17 @@ export async function listPlans(): Promise<PlansList> {
   const plans = browserPlans();
   if (!plans.length) return { plans: [], badRows: [] };
   return call<PlansList>('', '/api/portfolio/plans', post({ plans, trades: browserTrades().filter((t) => (t.account ?? 'real') === 'real') }));
+}
+
+// Same idea for plans: this browser's plans with "bought" counted here and no live price.
+export function unpricedPlans(): PlansList | null {
+  if (sheetKey() != null) return null;
+  const trades = browserTrades().filter((t) => (t.account ?? 'real') === 'real');
+  const today = dhakaToday();
+  const plans = browserPlans().map((p) => ({ ...p, boughtNow: boughtSince(p, trades) }))
+    .map((p) => ({ ...p, price: null, live: planStatus(p, null, today) }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { plans, badRows: [] };
 }
 
 // draft: the plan form fields (PlanDraft), new or edited.

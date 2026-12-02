@@ -50,7 +50,7 @@ export function Sidebar() {
   const watched = codes.length;
   // Same request the top bar makes, so this adds no API call. Z stocks are left out, as on the Warning signs page's default list.
   const { data } = useApi<{ rows: CompanyRow[]; session: null }>('/api/companies');
-  const flagged = data ? data.rows.filter((r) => r.fraud !== 'clean' && r.category !== 'Z' && codes.includes(r.code)).length : 0;
+  const flagged = (data?.rows ?? []).filter((r) => r.fraud !== 'clean' && r.category !== 'Z' && codes.includes(r.code)).length;
   const { t } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
   const current = NAV.flatMap((g) => g.items).find((it) => isActive(path, it));

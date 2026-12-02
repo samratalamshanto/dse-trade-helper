@@ -1176,4 +1176,11 @@ export const BN: Record<string, string> = {
   'Not enough data yet — {n} of {m} graded results': 'এখনো যথেষ্ট তথ্য নেই — {m}টি মূল্যায়িত ফলের মধ্যে {n}টি',
   'Past results of automatic rules, {n} trading days. Not a forecast and not advice.': 'স্বয়ংক্রিয় নিয়মের অতীত ফল, {n} লেনদেন দিবস। পূর্বাভাস নয়, পরামর্শও নয়।',
   'Results from nearby days overlap, so they are less certain than the counts suggest.': 'কাছাকাছি দিনের ফল একে অপরের সাথে মেলে, তাই সংখ্যা যতটা দেখায় ফল ততটা নিশ্চিত নয়।',
+  'Retry': 'আবার চেষ্টা',
+  'Could not reach the server. Try again.': 'সার্ভারে পৌঁছানো যায়নি। আবার চেষ্টা করুন।',
+  'Could not read the answer. Try again.': 'উত্তরটি পড়া যায়নি। আবার চেষ্টা করুন।',
+  'Could not update the figures. Your trades are safe in this browser.': 'হিসাব হালনাগাদ করা যায়নি। আপনার লেনদেন এই ব্রাউজারে নিরাপদ আছে।',
+  'Could not update the figures. Your trades are safe in your Google Sheet.': 'হিসাব হালনাগাদ করা যায়নি। আপনার লেনদেন আপনার Google Sheet-এ নিরাপদ আছে।',
+  'Could not update the plans. Your plans are safe in this browser.': 'পরিকল্পনা হালনাগাদ করা যায়নি। আপনার পরিকল্পনা এই ব্রাউজারে নিরাপদ আছে।',
+  'Could not update the plans. Your plans are safe in your Google Sheet.': 'পরিকল্পনা হালনাগাদ করা যায়নি। আপনার পরিকল্পনা আপনার Google Sheet-এ নিরাপদ আছে।',
 };

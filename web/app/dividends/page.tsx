@@ -5,11 +5,11 @@ import { Tr } from '@/components/Tr';
 import { CompanyTabs } from '@/components/CompanyTabs';
 import { bnDate, useLang } from '@/components/i18n';
 import { useState, useSyncExternalStore } from 'react';
-import { useApi } from '@/components/AppProvider';
+import { useApi, useApp } from '@/components/AppProvider';
 import { isTooLate, LastBuy } from '@/components/LastBuy';
 import { SortHeader, type SortState } from '@/components/SortHeader';
 import { compareNullsLast, fmt, fmtDateLang, monthName, pctNum, sectorName } from '@/components/format';
-import { FraudPill, Info, Skeleton, type FraudLevel } from '@/components/ui';
+import { FraudPill, Info, RetryNote, Skeleton, type FraudLevel } from '@/components/ui';
 import { PillPopover } from '@/components/PillPopover';
 import { FilterBox, matchesText } from '@/components/FilterBox';
 import type { CalendarRow, dividendCalendar } from '@/lib/service';
@@ -71,7 +71,8 @@ function RecordCell({ r, today }: { r: CalendarRow; today: string }) {
 }
 
 export default function DividendsPage() {
-  const { data: d, error } = useApi<Calendar>('/api/dividends');
+  const { data: d, error, loading } = useApi<Calendar>('/api/dividends');
+  const { refresh } = useApp();
   const { t, lang } = useLang();
   const router = useRouter();
   const tab = useHashTab();
@@ -84,7 +85,7 @@ export default function DividendsPage() {
   const [q, setQ] = useState('');
   // Title and tabs stay on screen while the data loads, so a tab change does not look like a page reload.
   const head = <><h1><Tr text="Dividends" /></h1><CompanyTabs /></>;
-  if (error && !d) return <>{head}<div className="note bad">{t('Could not load the dividend calendar')}: {error}</div></>;
+  if (error && !d) return <>{head}<RetryNote busy={loading} onRetry={() => refresh()}>{t('Could not load the dividend calendar')}: {error}</RetryNote></>;
   if (!d) return <>{head}<Skeleton label={t('Loading dividends')} rows={8} /></>;
 
   const sort = sorts[tab], byDefault = sort === DEFAULT_SORT[tab];
