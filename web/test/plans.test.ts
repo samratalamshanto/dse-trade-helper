@@ -35,6 +35,7 @@ const saved = (over: Partial<SavedPlan> = {}): SavedPlan => ({ id: 'p1', code: '
 test('live status: waiting with distance, reached at or under target, expired, done, cancelled', () => {
   assert.deepEqual([planStatus(saved(), 226.7, TODAY).status, planStatus(saved(), 226.7, TODAY).awayPct], ['waiting', 2]);
   assert.match(planStatus(saved(), 222.2, TODAY).text, /reached — buy the other 5 now/);
+  assert.match(planStatus(saved({ boughtNow: 0 }), 222.2, TODAY).text, /reached — buy 10 now/, 'nothing bought yet: no "the other"');
   assert.equal(planStatus(saved(), 220, '2026-12-01').status, 'expired');
   assert.equal(planStatus(saved({ status: 'done' }), 220, TODAY).status, 'done');
   assert.equal(planStatus(saved({ status: 'cancelled' }), 220, TODAY).status, 'cancelled');

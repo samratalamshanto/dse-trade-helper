@@ -224,6 +224,25 @@ test.describe('/range', () => {
     await expect(rows(page).last().getByText('Data looks wrong: the price is far outside its 52-week range.')).toBeVisible();
   });
 
+  test('a long list is paged, 25 rows a page, and a tab change goes back to page 1', async ({ page }) => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...COMPANIES_RESP.rows[0], code: 'CO' + String(i).padStart(2, '0'), name: 'Company ' + i, weekLow52: 100 + i }));
+    await page.route('**/api/companies', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...COMPANIES_RESP, rows: many }) }));
+    await page.reload();
+    await expect(rows(page)).toHaveCount(25);
+    const pager = page.getByRole('navigation', { name: 'Pages' });
+    await expect(pager).toContainText('Showing 1–25 of 60');
+    // Next works at both widths; phones hide the page numbers.
+    await pager.getByRole('button', { name: 'Next' }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await pager.getByRole('button', { name: 'Next' }).click();
+    await expect(page).toHaveURL(/page=3/);
+    await expect(rows(page)).toHaveCount(10);
+    await page.getByRole('link', { name: 'Risen from the low' }).click();
+    await expect(page).toHaveURL(/view=risen/);
+    await expect(page).not.toHaveURL(/page=/);
+    await expect(pager).toContainText('Showing 1–25 of 60');
+  });
+
   test('no console errors on page load', async ({ page }) => {
     await page.waitForLoadState('networkidle');
   });

@@ -5,6 +5,7 @@ import { Line } from 'react-chartjs-2';
 import { ChartBox, dateTicks, useChartColors } from '@/components/charts';
 import { Tr } from '@/components/Tr';
 import { Info } from '@/components/ui';
+import { Paged } from '@/components/Pager';
 import { fmt, fmtDate, monthName, signed, tone } from '@/components/format';
 import type { CompanyDetail } from '@/lib/service';
 
@@ -106,12 +107,13 @@ export function PriceHistory({ h, series }: { h: CompanyDetail['priceHistory']; 
       <div className="grid g2" style={{ marginTop: 14 }}><DaysTable title="Best 5 days" rows={h.bestDays} /><DaysTable title="Worst 5 days" rows={h.worstDays} /></div>
       {exDates.length ? <p className="why">{ADJUSTED}</p> : null}
       <div className="panel" style={{ marginTop: 14 }}>
-        <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary className="toggle-btn">{open ? 'Hide' : 'Show'} every trading day ({daily.length})</summary><div className="table-wrap table-scroll">
-          <table><thead><tr><th>Date</th><th className="n">Close</th><th className="n">Change</th><th className="n">Open</th><th className="n">High</th><th className="n">Low</th><th className="n">Volume</th><th className="n">Trades</th></tr></thead>
-            <tbody>{daily.map((p) => { const ex = exByDate.get(p.date); return (
+        <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary className="toggle-btn">{open ? 'Hide' : 'Show'} every trading day ({daily.length})</summary>
+          {/* Pages instead of one long scroll box. */}
+          <Paged rows={daily}>{(pageRows) => <table><thead><tr><th>Date</th><th className="n">Close</th><th className="n">Change</th><th className="n">Open</th><th className="n">High</th><th className="n">Low</th><th className="n">Volume</th><th className="n">Trades</th></tr></thead>
+            <tbody>{pageRows.map((p) => { const ex = exByDate.get(p.date); return (
               <tr key={p.date}><td className="mono">{fmtDate(p.date)}{ex ? <> <span className="pill s-info">{exLabel(ex)}</span></> : null}</td><td className="n mono">{taka(p.price)}</td>
                 <td className={`n mono ${tone(p.pct)}`}>{signed(p.pct, 2)}</td><td className="n mono">{taka(p.open)}</td><td className="n mono">{taka(p.high)}</td><td className="n mono">{taka(p.low)}</td><td className="n mono">{fmt(p.volume, 0)}</td><td className="n mono">{fmt(p.trades, 0)}</td></tr>
-            ); })}</tbody></table></div></details></div>
+            ); })}</tbody></table>}</Paged></details></div>
     </>
   );
 }

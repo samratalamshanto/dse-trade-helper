@@ -10,8 +10,12 @@ import css from '@/components/planner/planner.module.css';
 import type { PlanStatus, SavedPlan } from '@/lib/plans';
 import { Tr } from '@/components/Tr';
 import { KeyStoppedNote, UnreadableNote } from '@/components/portfolio/MyData';
+import { useLang } from '@/components/i18n';
 
 const STATUS_WORD: Record<PlanStatus['status'], string> = { reached: 'Target reached', waiting: 'Waiting', expired: 'Expired', done: 'Done', cancelled: 'Cancelled' };
+
+// The list filter reads the saved status; an expired plan is still 'active' until the user ends it.
+const FILTERS: [SavedPlan['status'] | '', string][] = [['', 'All'], ['active', 'Active'], ['done', 'Done'], ['cancelled', 'Cancelled']];
 
 const toDraft = (p: SavedPlan): PlanDraft => ({ code: p.code, quantity: String(p.quantity), boughtNow: String(p.boughtNow), targetPrice: p.targetPrice == null ? '' : String(p.targetPrice), until: p.until ?? '', note: p.note, status: p.status });
 const toBody = (p: SavedPlan, status = p.status) => ({ ...toDraft(p), status });
@@ -27,6 +31,8 @@ export default function PlansPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [show, setShow] = useState<SavedPlan['status'] | ''>('');
+  const { t } = useLang();
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -67,7 +73,11 @@ export default function PlansPage() {
       {data?.badRows.length ? <div className="note warn">Rows {data.badRows.join(', ')} in the plans tab of your Google Sheet could not be read; fix them in the Sheet.</div> : null}
       {!data && (busy || !ready) ? <div className="skel" style={{ height: 120 }} aria-busy="true" aria-label="Loading plans" /> : null}
       {data && !data.plans.length ? <div className="panel empty"><p>No plans yet. Open a company and use <b>Plan a buy</b>, then <b>Save as plan</b>.</p><p><Link className="btn primary" href="/all"><Tr text="Browse companies" /></Link></p></div> : null}
-      {data?.plans.map((p) => {
+      {data?.plans.length ? <div className="tabs who-tabs" role="group" aria-label={t('Show plans')} style={{ marginBottom: 12 }}>
+        {FILTERS.map(([k, l]) => <button key={l} type="button" className="tab-link" aria-pressed={show === k} onClick={() => setShow(k)}>{t(l)}</button>)}
+      </div> : null}
+      {data?.plans.length && show && !data.plans.some((p) => p.status === show) ? <p className="muted">{t('No plans with this status.')}</p> : null}
+      {data?.plans.filter((p) => !show || p.status === show).map((p) => {
         const active = p.status === 'active';
         return (
           <article key={p.id} className={`panel ${css.card} ${p.live.status === 'reached' ? css.reached : ''}`} aria-label={`${p.code} plan`}>
@@ -75,7 +85,7 @@ export default function PlansPage() {
               <h2 className="h3" style={{ margin: 0 }}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono">{p.code}</Link> · {p.quantity} shares</h2>
               <span className={`pill ${STATUS_PILL[p.live.status]}`}>{statusWord(p)}</span>
             </div>
-            {p.live.status === 'reached' ? <p style={{ fontSize: 17, fontWeight: 700, margin: '8px 0' }}>Target reached — buy the other {p.live.remaining} now</p> : <p className="small">{p.live.text}</p>}
+            {p.live.status === 'reached' ? <p style={{ fontSize: 17, fontWeight: 700, margin: '8px 0' }}>Target reached — buy {p.boughtNow ? 'the other ' : ''}{p.live.remaining} now</p> : <p className="small">{p.live.text}</p>}
             <div className={css.meta}>
               <span title="Counted from the buys in your Portfolio since this plan was made">Bought <b className="mono">{p.boughtNow}</b> of {p.quantity}</span>
               <span>Target <b className="mono">{p.targetPrice == null ? '—' : '৳' + fmt(p.targetPrice)}</b></span>
@@ -85,10 +95,10 @@ export default function PlansPage() {
             {p.note ? <p className="small muted">{p.note}</p> : null}
             {editing === p.id ? <PlanForm initial={toDraft(p)} submitLabel="Save changes" onSubmit={(d) => put(p.id, d)} onCancel={() => setEditing(null)} /> : (
               <div className={css.buttons}>
-                <button className="btn" type="button" disabled={busy} onClick={() => setEditing(p.id)}>Edit</button>
-                {active ? <button className="btn" type="button" disabled={busy} onClick={() => void act(() => put(p.id, toBody(p, 'done')), 'Could not update the plan.')}>Mark done</button> : null}
-                {active ? <button className="btn" type="button" disabled={busy} onClick={() => void act(() => put(p.id, toBody(p, 'cancelled')), 'Could not update the plan.')}>Cancel plan</button> : null}
-                <button className="link-btn danger" type="button" disabled={busy} onClick={() => remove(p)}>Delete</button>
+                <button className="btn" type="button" disabled={busy} aria-label={`Edit: ${p.code} plan`} onClick={() => setEditing(p.id)}>Edit</button>
+                {active ? <button className="btn" type="button" disabled={busy} aria-label={`Mark done: ${p.code} plan`} onClick={() => void act(() => put(p.id, toBody(p, 'done')), 'Could not update the plan.')}>Mark done</button> : null}
+                {active ? <button className="btn" type="button" disabled={busy} aria-label={`Cancel plan: ${p.code}`} onClick={() => void act(() => put(p.id, toBody(p, 'cancelled')), 'Could not update the plan.')}>Cancel plan</button> : null}
+                <button className="link-btn danger" type="button" disabled={busy} aria-label={`Delete: ${p.code} plan`} onClick={() => remove(p)}>Delete</button>
               </div>
             )}
           </article>

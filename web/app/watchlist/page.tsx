@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useMode } from '@/components/portfolio-store';
 import Link from 'next/link';
 import { Tr } from '@/components/Tr';
@@ -19,6 +19,8 @@ import { PositionBar } from '@/components/PositionBar';
 import { rangeStats } from '@/lib/range';
 import { CategoryChangePill } from '@/components/CategoryChange';
 import { StockFactCells, StockFactHeads, StockFactsNote } from '@/components/StockFacts';
+import { FilterBox, matchesText } from '@/components/FilterBox';
+import { Paged } from '@/components/Pager';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Calendar { upcoming: CalendarRow[]; recent: CalendarRow[]; session: MarketSession | null }
@@ -38,18 +40,30 @@ export default function WatchlistPage() {
   const [pickQ, setPickQ] = useState('');
   const [pickedCode, setPickedCode] = useState('');
   const [announcement, setAnnouncement] = useState('');
+  const [q, setQ] = useState('');
+  // The search box picks a suggestion on Enter before this row sees the key; the ref hands that pick to addCompany.
+  const lastPick = useRef('');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const searchData = useMemo(() => (data?.rows || []).map((r) => ({ code: r.code, name: r.name, signal: r.signal })), [data]);
   const watchedSet = useMemo(() => new Set(codes), [codes]);
 
-  const addCompany = () => {
-    if (!pickedCode || has(pickedCode)) return;
-    toggle(pickedCode);
-    setAnnouncement(t('Added {code} to your watchlist').replace('{code}', pickedCode));
+  const addCompany = (code = pickedCode) => {
+    if (!code || has(code)) return;
+    toggle(code);
+    setAnnouncement(t('Added {code} to your watchlist').replace('{code}', code));
     setPickQ('');
     setPickedCode('');
+    lastPick.current = '';
     inputRef.current?.focus();
   };
+  // Enter adds in one press: the suggestion just picked, or a typed code that is on the DSE list.
+  const onEnter = (e: KeyboardEvent) => {
+    // Only from the text box: Enter on the Add button already clicks it.
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+    const typed = pickQ.trim().toUpperCase();
+    addCompany(lastPick.current || pickedCode || (byCode[typed] ? typed : ''));
+  };
+  const shownCodes = codes.filter((c) => matchesText(q, c, byCode[c]?.name));
 
   const alreadyWatched = Boolean(pickedCode) && has(pickedCode);
 
@@ -59,12 +73,12 @@ export default function WatchlistPage() {
       <p className="muted">{t(tradesKey ? 'Companies you saved. They are kept in your Google Sheet, so every device shows the same list.' : 'Companies you saved. They are stored in this browser only, so they do not appear on your other devices.')}</p>
       {error && !data ? <div className="note bad">{t('Could not load prices')}: {error}. {t('Your saved list is safe; try Refresh.')}</div> : null}
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
-      <div className="picker-row">
+      <div className="picker-row" onKeyDown={onEnter}>
         <CompanySearch
           companies={searchData}
           value={pickQ}
-          onChange={(q) => { setPickQ(q); setPickedCode(''); }}
-          onPick={(code) => { setPickedCode(code); setPickQ(code); }}
+          onChange={(v) => { setPickQ(v); setPickedCode(''); lastPick.current = ''; }}
+          onPick={(code) => { setPickedCode(code); setPickQ(code); lastPick.current = code; }}
           label={t('Add a company')}
           placeholder={t('Add a company to your watchlist')}
           watched={watchedSet}
@@ -74,7 +88,7 @@ export default function WatchlistPage() {
           type="button"
           className="btn primary"
           disabled={!pickedCode || alreadyWatched}
-          onClick={addCompany}
+          onClick={() => addCompany()}
           aria-label={alreadyWatched ? t('Already in watchlist') : t('Add')}
         >
           {alreadyWatched ? t('Already in watchlist') : t('Add')}
@@ -87,10 +101,13 @@ export default function WatchlistPage() {
           <p className="muted">{t('Press the ☆ next to a company in')} <Link href="/all"><Tr text="Companies" /></Link>{t(', or the Save button on a company page.')}</p>
           <p><Link className="btn primary" href="/all"><Tr text="Browse companies" /></Link></p>
         </div>
-      ) : (
-        <div className="panel table-wrap"><table className="cards">
+      ) : (<>
+        <div className="picker-row"><FilterBox value={q} onChange={setQ} label="Find in your watchlist by code or name" /></div>
+        <Paged rows={shownCodes} className="panel" resetKey={q}>{(pageRows) => !pageRows.length
+          ? <p className="muted">{t('No company in your watchlist matches the search.')}</p>
+          : <table className="cards">
           <thead><tr><th>{t('Company')}</th><th className="n">{t('Price')}</th><th className="n">{t('Today')}</th><th>{t('Signal')}</th><th>{t('Warning-sign check')}</th><th className="n">{t('Yield')}</th><th>{t('Next dividend')}</th><th>{t('Decision facts')}</th><StockFactHeads /></tr></thead>
-          <tbody>{codes.map((code) => {
+          <tbody>{pageRows.map((code) => {
             const r = byCode[code];
             const dv = nextDividend[code];
             const rdv = recentDividend[code];
@@ -142,8 +159,8 @@ export default function WatchlistPage() {
               </tr>
             );
           })}</tbody>
-        </table></div>
-      )}
+        </table>}</Paged>
+      </>)}
       {codes.length ? <StockFactsNote /> : null}
       <p className="why">{t('Prices refresh every minute while the market is open. Press ★ to remove a company.')}</p>
     </>
