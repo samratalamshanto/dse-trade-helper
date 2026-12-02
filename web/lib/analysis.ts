@@ -3,7 +3,7 @@ import { flagCountText } from './glossary.ts';
 import { CHECK_LABELS, SPONSOR_MIN_PCT, type CheckKey } from './check-keys.ts';
 import { DHAKA_OFFSET_MS, dhakaToday } from './dhaka.ts';
 import { bonusFactor, pbAtYearEnd, payoutPct, roePct, trendChange } from './financial-trends.ts';
-import { lastYearOf, oneYearChange, traded } from './price-history.ts';
+import { lastYearOf, noTradesInYear, oneYearChange, traded } from './price-history.ts';
 import type { Company, Declaration, Metrics, Analysis, Check, FraudFlag, Reason, Summary, SummaryYear, PricePosition, PriceBand, PriceHistoryPoint, DividendStatus, Question, DividendRecordRow } from './types.ts';
 
 export { dividendStatus } from './announcements.ts';
@@ -161,7 +161,7 @@ export function metrics(c: Company, now = new Date()): Metrics {
     ...(dsePe?.audited != null ? [{ label: "DSE's P/E on its last audited EPS", value: dsePe.audited }] : []),
     ...(dsePe?.unaudited != null ? [{ label: "DSE's P/E on unaudited (quarterly) EPS", value: dsePe.unaudited }] : []),
   ];
-  const illiquid = s.length > 0 && !yearWindow.some(traded);
+  const illiquid = noTradesInYear(s);
   const interim = latestInterim(c, now);
   const yld = currentYield(c, priceNow, now);
   const lastDecl = (c.events?.declarations || []).find((d) => !d.interim && d.periodEnd);
@@ -407,7 +407,7 @@ const LOW_ZONE = 0.25;
 const HIGH_ZONE = 0.75;
 const VALUATION: Record<string, { label: string; tone: string; text: string }> = {
   value: { label: 'Possible value', tone: 'good', text: 'Cheap against its own 5-year history while earnings still grow.' },
-  trap: { label: 'Cheap for a reason', tone: 'bad', text: 'Cheap against its history, but earnings are falling. A low price can keep falling. Be careful.' },
+  trap: { label: 'Cheap, but profits falling', tone: 'bad', text: 'Cheap against its history, but earnings are falling. A low price can keep falling. Be careful.' },
   expensive: { label: 'Priced high', tone: 'warn', text: 'Expensive vs its own history, though earnings grow.' },
   risky: { label: 'Expensive and weakening', tone: 'bad', text: 'Expensive against its history while earnings fall. High risk at this price.' },
   fair: { label: 'Fairly priced', tone: 'neutral', text: 'Price is in the middle of its usual range.' },
@@ -430,7 +430,8 @@ export function pricePosition(c: Company, m: Metrics): PricePosition {
     ? { ...priceBand, low: round(Math.min(priceBand.low, ...daily), 2)!, high: round(Math.max(priceBand.high, ...daily), 2)! } : priceBand;
   if (price) price.position = price.high > price.low ? round((price.now - price.low) / (price.high - price.low), 2)! : 0.5;
   const pe = band(yearEnd.map((y) => y.pe), m.pe);
-  const zone: 'low' | 'high' | 'middle' | null = pe ? (pe.position <= LOW_ZONE ? 'low' : pe.position >= HIGH_ZONE ? 'high' : 'middle') : null;
+  // No trades in 52 weeks: the price is not a traded price, so no zone and no verdict (the company page and /compare agree).
+  const zone: 'low' | 'high' | 'middle' | null = pe && !m.illiquid ? (pe.position <= LOW_ZONE ? 'low' : pe.position >= HIGH_ZONE ? 'high' : 'middle') : null;
   const growing = (m.epsNow ?? 0) > 0 && m.epsPrev != null && (m.epsNow ?? 0) >= m.epsPrev;
   const verdictKey = !zone ? null : zone === 'middle' ? 'fair' : zone === 'low' ? (growing ? 'value' : 'trap') : (growing ? 'expensive' : 'risky');
 
@@ -454,7 +455,6 @@ const monthLabel = (ym: string | null | undefined): string =>
 const ANSWER = { yes: 'yes', partly: 'partly', no: 'no', unknown: 'unknown' } as const;
 
 const CHEAP_ANSWER: Record<string, Question['answer']> = { value: 'yes', fair: 'partly', trap: 'partly', expensive: 'no', risky: 'no' };
-const CHEAP_LABEL: Record<string, string> = { trap: 'Cheap, but profits falling' };
 const FRAUD_ANSWER: Record<Analysis['fraud']['level'], Question['answer']> = { clean: 'yes', suspicious: 'partly', high: 'no' };
 
 // Without P/E history (no profit), the place of the price in its 52-week range is the only guide.
@@ -491,7 +491,7 @@ export function fourQuestions(c: Company, a: Analysis, position: PricePosition |
     : { q: 'Is it a good business?', answer: solid && growing && passed >= total - 2 ? ANSWER.yes : solid ? ANSWER.partly : ANSWER.no,
       text: `Passes ${passed} of ${total} quality checks.${a.metrics.epsCagr != null ? ` Earnings ${a.metrics.epsCagr >= 0 ? 'grow' : 'shrink'} ${growthText(a.metrics)}.` : ''}`, tab: 'safety' };
   const v = position?.verdict;
-  const cheapLabel = v ? CHEAP_LABEL[v.key] ?? v.label : null;
+  const cheapLabel = v?.label ?? null;
   // One verdict for both measures: cheap on its own P/E but above STRETCHED_PB on book value is only partly cheap.
   const dearBook = (a.metrics.pb ?? 0) > STRETCHED_PB;
   const cheap: Question = { q: 'Is it cheap now?', tab: 'valuation',

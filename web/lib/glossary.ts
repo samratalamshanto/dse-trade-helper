@@ -34,7 +34,7 @@ export const TERMS: [string, string][] = [
   ['Record date', 'The day the company checks who owns the share. Owners on this day get the dividend. Buying on the record date itself is too late.'],
   ['AGM (annual general meeting)', 'The yearly meeting where shareholders approve the dividend. Payment usually follows within about a month.'],
   ['Quarterly (interim) results', 'Unaudited results for 3, 6 or 9 months. A loss there is an early warning, even when the last full year was profitable.'],
-  ['Price vs own history', 'Compares today\'s P/E with the company\'s own P/E over the last 5 years, then checks whether earnings still grow. Near its low with growing earnings is "Possible value". Near its low with falling earnings is "Cheap for a reason". It is not a prediction: a cheap share can stay cheap.'],
+  ['Price vs own history', 'Compares today\'s P/E with the company\'s own P/E over the last 5 years, then checks whether earnings still grow. Near its low with growing earnings is "Possible value". Near its low with falling earnings is "Cheap, but profits falling". It is not a prediction: a cheap share can stay cheap.'],
   ['Score', 'Each signal has its own range: High risk 0–30, Caution 31–60, No strong signal 61–75, Passes the checks 76–100. Inside a range, a company ranks higher for passing more of the 8 checks, faster earnings growth, a P/E below its sector and its own past, and a higher dividend yield.'],
 ];
 
@@ -44,3 +44,11 @@ export const CATEGORY_TEXT: Record<string, string> = {
   N: 'Category N: newly listed, no full year on DSE yet.',
   Z: 'Category Z: missed AGMs, paid no dividend or stopped operating. Highest risk on DSE.',
 };
+
+const CATEGORY_A_MIN_PCT = 10;
+// Category A's "pays a 10%+ dividend" is left out only when a filed newest yearly dividend is under 10% (an unfiled row keeps it).
+export function categoryText(category: string, newest: { cashPct: number | null; stockPct: number | null } | undefined): string | null {
+  const filed = newest && (newest.cashPct != null || newest.stockPct != null);
+  if (category === 'A' && filed && (newest.cashPct ?? 0) + (newest.stockPct ?? 0) < CATEGORY_A_MIN_PCT) return null;
+  return CATEGORY_TEXT[category] ?? null;
+}

@@ -8,7 +8,7 @@ import { Line } from 'react-chartjs-2';
 import { useApi, useApp } from '@/components/AppProvider';
 import { ChangeText } from '@/components/CompanyCard';
 import { ChartBox, useChartColors, type Colors } from '@/components/charts';
-import { fmt, fmtDate, moneyPerDay, pctNum, sectorName, signed } from '@/components/format';
+import { bestKey, fmt, fmtDate, moneyPerDay, pctNum, sectorName, signed } from '@/components/format';
 import { FraudPill, Icon, SignalPill, Skeleton, type FraudLevel, type Signal } from '@/components/ui';
 import { useLang } from '@/components/i18n';
 import { PillPopover } from '@/components/PillPopover';
@@ -48,7 +48,7 @@ interface RowDef { label: string; value: (d: CompanyDetail) => number | null; sh
 
 const TONE_PILL: Record<string, string> = { good: 's-research', warn: 's-caution', bad: 's-avoid', neutral: 's-neutral' };
 
-// One short line under the verdict pill, so a low P/E next to "Cheap for a reason" is explained.
+// One short line under the verdict pill, so a low P/E next to "Cheap, but profits falling" is explained.
 const VERDICT_REASON: Record<string, string> = {
   value: 'Low P/E for this company, earnings flat or up', trap: 'Low P/E for this company, earnings down, a loss or no prior year',
   expensive: 'High P/E for this company, earnings flat or up', risky: 'High P/E for this company, earnings down, a loss or no prior year', fair: 'P/E in its usual range',
@@ -77,8 +77,7 @@ const ROWS: RowDef[] = [
 function bestCode(def: RowDef, list: [string, CompanyDetail][]): string | null {
   if (!def.better || list.length < 2) return null;
   const vals = list.map(([code, d]) => [code, def.value(d)] as const).filter((x): x is readonly [string, number] => x[1] != null && Number.isFinite(x[1]));
-  if (vals.length < 2) return null;
-  return vals.reduce((a, b) => ((def.better === 'low' ? b[1] < a[1] : b[1] > a[1]) ? b : a))[0];
+  return bestKey(vals, def.better);
 }
 
 function Compare() {
@@ -121,7 +120,7 @@ function Compare() {
   return (
     <>
       <h1><Tr text="Compare companies" /></h1>
-      <p className="muted">{lang === 'bn' ? `সর্বোচ্চ ${MAX} টি কোম্পানি পাশাপাশি।` : `Up to ${MAX} companies side by side.`} {t('"best" marks the strongest value in rows where a clear better direction exists.')}</p>
+      <p className="muted">{lang === 'bn' ? `সর্বোচ্চ ${MAX} টি কোম্পানি পাশাপাশি।` : `Up to ${MAX} companies side by side.`} {t('"best" marks the strongest value in rows where a clear better direction exists. In a higher-is-better row, a highest value of zero or below is not marked.')}</p>
       <div className="filters">
         <label className="field" style={{ minWidth: 220 }}>{t('Add a company')}
           <input list="compare-codes" value={pick} onChange={(e) => { setPick(e.target.value); setPickError(''); }} onKeyDown={(e) => { if (e.key === 'Enter') add(); }}

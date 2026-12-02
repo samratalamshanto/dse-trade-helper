@@ -2,7 +2,7 @@ import { analyze, currentYield, expectedLatestYear, sectorMedians, fiveYearSumma
 import { dividendStatus, dhakaToday, latestRecordDividend, previousTradingDay, toIso, type RecordDividend } from './announcements.ts';
 import { DATA_VERSION } from './company.ts';
 import { paidYears } from './dividend-checks.ts';
-import { priceHistory } from './price-history.ts';
+import { noTradesInYear, priceHistory } from './price-history.ts';
 import { stockFacts } from './stock-facts.ts';
 import { dsexHistory } from './index-history.ts';
 import { snapshot, intraday, livePrices, marketSession, seen, remember, SNAPSHOT_TTL_MS, FAILURE_TTL_MS, type MarketSession, type SnapshotRow, type Intraday, type Snapshot } from './dse.ts';
@@ -29,10 +29,19 @@ type Declaration = NonNullable<ReturnType<typeof dividendStatus>['latest']>;
 
 // Before the first trade of the day DSE reports ltp 0; keep the stored (last-session) price then.
 // A company page with no sector ("—") takes the sector from the live snapshot row.
-function withLive<T extends StoredCompany>(company: T, live: Live): T {
+// Market cap uses price now (DSE's uses a past close); a share with no trades in 52 weeks has no range unless it trades today.
+export function withLive<T extends StoredCompany>(company: T, live: Live): T {
   const p = live[company.code];
   const sector = !hasSector(company.sector) && p && hasSector(p.sector) ? { sector: p.sector } : {};
-  return p && p.ltp > 0 ? { ...company, ...sector, price: p.ltp, changePct: p.percent } : { ...company, ...sector };
+  const priced = p && p.ltp > 0 ? { ...company, ...sector, price: p.ltp, changePct: p.percent } : { ...company, ...sector };
+  const shares = (company.paidUpCapital ?? 0) > 0 && (company.faceValue ?? 0) > 0 ? company.paidUpCapital! / company.faceValue! : null;
+  const marketCap = shares && priced.price && priced.price > 0 ? priced.price * shares : company.marketCap ?? null;
+  const series = company.series ?? [];
+  if (!noTradesInYear(series)) return { ...priced, marketCap };
+  const today = dhakaToday();
+  if (!(p && p.ltp > 0 && p.volume > 0)) return { ...priced, marketCap, weekHigh52: null, weekLow52: null };
+  const point = { date: today, price: p.ltp, volume: p.volume, open: p.open || null, high: p.high || null, low: p.low || null, trades: p.trades ?? null };
+  return { ...priced, marketCap, series: [...series.filter((x) => x.date < today), point] };
 }
 
 function memoBySource<T>(build: () => Promise<T>): () => Promise<T> {
@@ -314,7 +323,7 @@ export async function companyDetail(code: string, fresh: boolean) {
     questions: fourQuestions(current, analysis, position, dividend), sectorPe: sectorPe ?? null, freshSkipped, dataStale: isStale(company),
     today: todayTrading(live[code], company.details, session, analysis.metrics.lastTradeDate),
     // Live price, like the lists, so the 1-year change is the same number everywhere.
-    priceHistory: priceHistory(company.series ?? [], company.events?.declarations ?? [], company.faceValue ?? null, analysis.metrics.priceNow),
+    priceHistory: priceHistory(current.series ?? [], company.events?.declarations ?? [], company.faceValue ?? null, analysis.metrics.priceNow),
     // Ranked against the company list, so the page and the lists show the same numbers.
     facts: list.rows.find((r) => r.code === code)?.facts ?? null,
     session, updatedAt: Date.now(),
