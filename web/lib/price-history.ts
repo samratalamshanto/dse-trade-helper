@@ -74,6 +74,9 @@ export function lastYearOf<T extends SeriesPoint>(series: readonly T[]): T[] {
   return series.filter((p) => p.date >= start);
 }
 
+// A series with no trading day in its last 52 weeks (a suspended or merging share).
+export const noTradesInYear = (series: readonly SeriesPoint[]): boolean => series.length > 0 && !lastYearOf(series).some(traded);
+
 // True when DSE could have traded (Sunday to Thursday) before / after `iso` in the same month; no holiday list.
 function monthCutShort(iso: string, step: 1 | -1): boolean {
   const d = new Date(iso + 'T00:00:00Z'), month = d.getUTCMonth();

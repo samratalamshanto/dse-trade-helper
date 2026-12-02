@@ -15,7 +15,7 @@ import { MarketCards } from '@/components/home/MarketCards';
 import { MyStocks } from '@/components/MyStocks';
 import { PlansMini, TodaysPicks } from '@/components/planner/DashboardCards';
 import { Tr } from '@/components/Tr';
-import { fmt, fmtDate, fmtDateLang, marketState, pctNum, sectorName, signed, tone } from '@/components/format';
+import { dividendParts, fmt, fmtDate, fmtDateLang, marketState, pctNum, sectorName, signed, tone } from '@/components/format';
 import { FraudPill, Icon, Info, SIGNALS, Skeleton, type FraudLevel, type IconName, type Signal } from '@/components/ui';
 import type { Dashboard } from '@/lib/service';
 import { byCategoryImportance, categoryDown, type CategoryChange } from '@/lib/scorecard';
@@ -172,18 +172,18 @@ export default function DashboardPage() {
 
       <div className="grid g4 quick">
         <Link className="panel card quick-card" href="/all?signal=research"><Icon name="star" /><div><div className="small muted">{t('Passes the checks')}</div><div className="stat mono">{d.counts.research}</div><div className="small muted">{t('all 8 rule checks passed')}</div></div></Link>
-        <Link className="panel card quick-card" href="/dividends"><Icon name="calendar" /><div><div className="small muted">{t('Dividends coming')}</div><div className="stat mono">{d.upcomingCount}</div><div className="small muted">{t('upcoming record dates')}</div></div></Link>
+        <Link className="panel card quick-card" href="/dividends"><Icon name="calendar" /><div><div className="small muted">{t('Dividends coming')}</div><div className="stat mono">{d.upcomingCount}</div><div className="small muted">{t('all record dates ahead')}</div></div></Link>
         <Link className="panel card quick-card" href="/warning-signs"><Icon name="high" /><div><div className="small muted">{t('Warning signs')}</div><div className="stat mono">{d.fraudCount}</div><div className="small muted">{t('companies with warnings')}</div></div></Link>
         <Link className="panel card quick-card" href="/learn"><Icon name="help" /><div><div className="small muted">{t('New here?')}</div><div className="stat">{t('How it works')}</div><div className="small muted">{t('signals in plain words')}</div></div></Link>
       </div>
 
       <h2>{t(liveNow ? "Today's important things" : 'Important things from the last session')}</h2>
       <div className="grid g3 today-grid">
-        <TodayItem icon="calendar" title="Dividends with a record date ahead" count={buyable.length} href="/dividends">
+        <TodayItem icon="calendar" title="Still buyable, record date within 7 days" count={buyable.length} href="/dividends">
           {buyable.slice(0, 5).map((r) => <Row key={r.code} code={r.code}>{r.cashPerShare != null ? t(`৳${fmt(r.cashPerShare, 2)}/share`) : r.stockPct ? t(`${pctNum(r.stockPct)}% bonus`) : '—'}{r.yieldPct != null ? ` · ${t(`${fmt(r.yieldPct, 2)}% yield`)}` : ''} · {r.lastBuyDate === today ? <DaysLeft r={r} /> : <>{t('last day to buy')} <LastBuy r={r} /></>}{r.fraud !== 'clean' ? <> <FraudPill level={r.fraud as FraudLevel} flags={r.flags as string[]} /></> : null}</Row>)}
         </TodayItem>
         <TodayItem icon="research" title="Dividends declared this week" count={d.declaredThisWeek.length} href="/dividends">
-          {d.declaredThisWeek.slice(0, 5).map((r) => <Row key={r.code} code={r.code}>{t(`${pctNum(r.cashPct)}%`)}{r.stockPct ? ` + ${t(`${pctNum(r.stockPct)}% bonus`)}` : ''} · {fmtDateLang(r.announced, lang)}{r.fraud !== 'clean' ? <> <FraudPill level={r.fraud as FraudLevel} flags={r.flags} /></> : null}</Row>)}
+          {d.declaredThisWeek.slice(0, 5).map((r) => <Row key={r.code} code={r.code}>{dividendParts(r.cashPct, r.stockPct).map(t).join(' + ') || '—'} · {fmtDateLang(r.announced, lang)}{r.fraud !== 'clean' ? <> <FraudPill level={r.fraud as FraudLevel} flags={r.flags} /></> : null}</Row>)}
         </TodayItem>
         <TodayItem icon="caution" title="Unusual trading volume" count={d.unusualCount} href="/warning-signs">
           {d.unusual.map((u) => <Row key={u.code} code={u.code}>{t(`${fmt(u.x, 1)}× normal volume`)}{u.fraud !== 'clean' ? <> <FraudPill level={u.fraud as FraudLevel} flags={u.flags as string[]} /></> : null}</Row>)}

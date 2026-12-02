@@ -18,7 +18,7 @@ import { WatchButton } from '@/components/Watchlist';
 import { CategoryChangeLine } from '@/components/CategoryChange';
 import { scrollFade } from '@/components/scroll-fade';
 import { fmt, fmtDateLang, scoreRefs, sectorName } from '@/components/format';
-import { CATEGORY_TEXT, flagCountText } from '@/lib/glossary';
+import { categoryText, flagCountText } from '@/lib/glossary';
 import { Tr } from '@/components/Tr';
 import { FRAUD, Icon, Info, SignalPill, type FraudLevel, type IconName, type Signal } from '@/components/ui';
 import type { CompanyDetail, CompanyRow } from '@/lib/service';
@@ -71,6 +71,7 @@ export function CompanyView({ code }: { code: string }) {
   }
 
   const c = d.company, a = d.analysis, signal = a.signal as Signal;
+  const catText = categoryText(c.category, d.dividendRecord[0]), illiquid = !!a.metrics.illiquid;
   const show = (k: Tab, focus = true) => { setTab(k); if (focus) requestAnimationFrame(() => tabRefs.current[k]?.focus()); };
   const onKey = (e: KeyboardEvent) => {
     const i = TABS.findIndex(([k]) => k === tab), n = TABS.length;
@@ -83,13 +84,13 @@ export function CompanyView({ code }: { code: string }) {
       <div className="panel hero">
         <div className="hero-top">
           <div className="hero-name"><h1 title={c.name}>{c.name}</h1><div className="muted mono small">{c.code} · {t(sectorName(c.sector))} · {t('Category')} {c.category} · {t('Listed')} {c.listingYear}</div>
-            {CATEGORY_TEXT[c.category] ? <div className={`small ${c.category === 'Z' ? 't-bad' : 'muted'}`}>{t(CATEGORY_TEXT[c.category])}</div> : null}
+            {catText ? <div className={`small ${c.category === 'Z' ? 't-bad' : 'muted'}`}>{t(catText)}</div> : null}
             <CategoryChangeLine code={c.code} />
             <div className="hero-actions"><WatchButton code={c.code} withText /><Link className="btn" href={'/compare?codes=' + encodeURIComponent(c.code)}>{t('Compare with others')}</Link></div></div>
-          <div className="hero-price"><div className="mono" style={{ fontSize: 28, fontWeight: 600 }}>৳{fmt(c.price)}</div><div className="mono small"><ChangeText pct={c.changePct} suffix={' ' + t(d.today?.live ? 'today' : 'last session')} /></div>
+          <div className="hero-price"><div className="mono" style={{ fontSize: 28, fontWeight: 600 }}>৳{fmt(c.price)}</div><div className="mono small">{illiquid ? <span className="muted"><Tr text="No trades in 52 weeks" /></span> : <ChangeText pct={c.changePct} suffix={' ' + t(d.today?.live ? 'today' : 'last session')} />}</div>
             <div className="small muted">{t('DSE data')}: {d.session?.dataTime ? t(d.session.dataTime) : fmtDateLang(d.session?.sessionDate, lang)} · {t('source')} dse.com.bd</div>
             {d.freshSkipped ? <div className="small t-warn" role="status">{t('DSE is busy, so this is the saved copy. Try Refresh in a minute.')}</div> : null}
-            <RangeBar52 c={c} compact /><HeaderStats d={d} /></div>
+            <RangeBar52 c={c} compact illiquid={illiquid} /><HeaderStats d={d} /></div>
         </div>
         <div className="verdict">
           {a.notRated ? <Link href="/learn#signals" className="signal-link" aria-label={`${t(NOT_RATED)}: ${t('what the signals mean')}`}>

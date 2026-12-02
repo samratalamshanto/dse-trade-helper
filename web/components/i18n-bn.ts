@@ -81,7 +81,7 @@ export const BN: Record<string, string> = {
   'figures': 'তথ্য', 'change not available': 'পরিবর্তন পাওয়া যায়নি', 'vs day before': 'আগের দিনের তুলনায়', 'up': 'বেড়েছে', 'down': 'কমেছে', 'unchanged': 'অপরিবর্তিত',
   'Showing the last session': 'শেষ সেশন দেখাচ্ছে', "Today's figures appear when trading starts.": 'লেনদেন শুরু হলে আজকের তথ্য দেখা যাবে।',
   'The DSEX line through the day appears after trading starts at 10:00.': 'সকাল ১০টায় লেনদেন শুরু হলে দিনের DSEX রেখা দেখা যাবে।',
-  'all 8 rule checks passed': 'সব ৮টি নিয়ম পরীক্ষায় উত্তীর্ণ', 'Dividends coming': 'আসন্ন লভ্যাংশ', 'upcoming record dates': 'আসন্ন রেকর্ড ডেট',
+  'all 8 rule checks passed': 'সব ৮টি নিয়ম পরীক্ষায় উত্তীর্ণ', 'Dividends coming': 'আসন্ন লভ্যাংশ', 'upcoming record dates': 'আসন্ন রেকর্ড ডেট', 'all record dates ahead': 'সামনের সব রেকর্ড ডেট',
   'companies with warnings': 'সতর্কতাসহ কোম্পানি', 'New here?': 'নতুন?', 'signals in plain words': 'সহজ ভাষায় সংকেত',
   "Today's important things": 'আজকের গুরুত্বপূর্ণ বিষয়', 'Dividends: record date within 7 days': 'লভ্যাংশ: ৭ দিনের মধ্যে রেকর্ড ডেট',
   'Dividends declared this week': 'এই সপ্তাহে ঘোষিত লভ্যাংশ', 'Unusual trading volume': 'অস্বাভাবিক লেনদেন', 'Top gainers': 'সর্বোচ্চ বৃদ্ধি', 'Top losers': 'সর্বোচ্চ পতন',
@@ -162,6 +162,7 @@ export const BN: Record<string, string> = {
   'Replace': 'প্রতিস্থাপন করুন', 'Append': 'যোগ করুন', 'Code': 'কোড', 'Buy price': 'ক্রয়মূল্য',
   // Compare
   '"best" marks the strongest value in rows where a clear better direction exists.': '"সেরা" মানে ওই সারিতে সবচেয়ে ভালো মান।',
+  '"best" marks the strongest value in rows where a clear better direction exists. In a higher-is-better row, a highest value of zero or below is not marked.': '"সেরা" মানে ওই সারিতে সবচেয়ে ভালো মান। যে সারিতে বেশি মান ভালো, সেখানে সর্বোচ্চ মান শূন্য বা তার কম হলে চিহ্ন দেওয়া হয় না।',
   'Pick at least two companies.': 'অন্তত দুটি কোম্পানি বেছে নিন।',
   'Type a code above, or open a company and press "Compare with others".': 'উপরে কোড টাইপ করুন, অথবা কোনো কোম্পানি খুলে "তুলনা" বাটন চাপুন।',
   'Earnings growth, first profitable year = 100': 'আয়ের প্রবৃদ্ধি, প্রথম মুনাফার বছর = ১০০',
@@ -230,8 +231,8 @@ export const BN: Record<string, string> = {
   'The yearly meeting where shareholders approve the dividend. Payment usually follows within about a month.': 'বার্ষিক সভা, যেখানে শেয়ারহোল্ডাররা লভ্যাংশ অনুমোদন করেন। সাধারণত প্রায় এক মাসের মধ্যে টাকা আসে।',
   'Quarterly (interim) results': 'ত্রৈমাসিক (অন্তর্বর্তী) ফলাফল',
   'Unaudited results for 3, 6 or 9 months. A loss there is an early warning, even when the last full year was profitable.': '৩, ৬ বা ৯ মাসের অনিরীক্ষিত ফলাফল। সেখানে লোকসান একটি আগাম সতর্কতা, এমনকি গত পুরো বছর মুনাফা হলেও।',
-  "Compares today's P/E with the company's own P/E over the last 5 years, then checks whether earnings still grow. Near its low with growing earnings is \"Possible value\". Near its low with falling earnings is \"Cheap for a reason\". It is not a prediction: a cheap share can stay cheap.":
-    'আজকের P/E-কে কোম্পানির গত ৫ বছরের P/E-এর সাথে তুলনা করে, তারপর দেখে আয় এখনো বাড়ছে কিনা। নিচের দিকে থাকলে এবং আয় বাড়লে "সম্ভাব্য সুযোগ"। নিচের দিকে থাকলে এবং আয় কমলে "কারণ আছে বলেই সস্তা"। এটি ভবিষ্যদ্বাণী নয়: সস্তা শেয়ার সস্তাই থাকতে পারে।',
+  "Compares today's P/E with the company's own P/E over the last 5 years, then checks whether earnings still grow. Near its low with growing earnings is \"Possible value\". Near its low with falling earnings is \"Cheap, but profits falling\". It is not a prediction: a cheap share can stay cheap.":
+    'আজকের P/E-কে কোম্পানির গত ৫ বছরের P/E-এর সাথে তুলনা করে, তারপর দেখে আয় এখনো বাড়ছে কিনা। নিচের দিকে থাকলে এবং আয় বাড়লে "সম্ভাব্য সুযোগ"। নিচের দিকে থাকলে এবং আয় কমলে "সস্তা, তবে মুনাফা কমছে"। এটি ভবিষ্যদ্বাণী নয়: সস্তা শেয়ার সস্তাই থাকতে পারে।',
   'Each signal has its own range: High risk 0–30, Caution 31–60, No strong signal 61–75, Passes the checks 76–100. Inside a range, a company ranks higher for passing more checks, faster earnings growth, a P/E below its sector and its own past, and a higher dividend yield.':
     'প্রতিটি সংকেতের নিজস্ব সীমা: উচ্চ ঝুঁকি ০–৩০, সতর্কতা ৩১–৬০, জোরালো সংকেত নেই ৬১–৭৫, সব পরীক্ষায় উত্তীর্ণ ৭৬–১০০। একই সীমার মধ্যে বেশি পরীক্ষায় উত্তীর্ণ, দ্রুত আয় বৃদ্ধি, খাত ও নিজের অতীতের চেয়ে কম P/E এবং বেশি লভ্যাংশ ফলন থাকলে কোম্পানি উপরে থাকে।',
   // Company page additions
@@ -604,6 +605,7 @@ export const BN: Record<string, string> = {
   'Already in watchlist': 'ইতিমধ্যে ওয়াচলিস্টে',
   'Added {code} to your watchlist': '{code} ওয়াচলিস্টে যোগ হয়েছে',
   'Dividends with a record date ahead': 'সামনে রেকর্ড তারিখ আছে এমন লভ্যাংশ',
+  'Still buyable, record date within 7 days': 'এখনো কেনা যায়, রেকর্ড ডেট ৭ দিনের মধ্যে',
   'last day to buy': 'কেনার শেষ দিন',
   'Too early:': 'এখনো সময় হয়নি:',
   'of 20 trading days so far': 'টি লেনদেন দিন হয়েছে ২০-এর মধ্যে',

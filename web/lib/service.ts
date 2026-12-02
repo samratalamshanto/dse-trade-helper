@@ -2,7 +2,7 @@ import { analyze, currentYield, expectedLatestYear, sectorMedians, fiveYearSumma
 import { dividendStatus, dhakaToday, latestRecordDividend, previousTradingDay, toIso, type RecordDividend } from './announcements.ts';
 import { DATA_VERSION } from './company.ts';
 import { paidYears } from './dividend-checks.ts';
-import { priceHistory } from './price-history.ts';
+import { noTradesInYear, priceHistory } from './price-history.ts';
 import { stockFacts } from './stock-facts.ts';
 import { dsexHistory } from './index-history.ts';
 import { snapshot, intraday, livePrices, marketSession, seen, remember, SNAPSHOT_TTL_MS, FAILURE_TTL_MS, type MarketSession, type SnapshotRow, type Intraday, type Snapshot } from './dse.ts';
@@ -29,10 +29,16 @@ type Declaration = NonNullable<ReturnType<typeof dividendStatus>['latest']>;
 
 // Before the first trade of the day DSE reports ltp 0; keep the stored (last-session) price then.
 // A company page with no sector ("—") takes the sector from the live snapshot row.
-function withLive<T extends StoredCompany>(company: T, live: Live): T {
+// Market cap is price now × shares outstanding: DSE's figure uses the close of the day the page was fetched, so copies differ.
+// No trades in 52 weeks: DSE's 52-week range does not belong to the carried-forward price, so there is none.
+export function withLive<T extends StoredCompany>(company: T, live: Live): T {
   const p = live[company.code];
   const sector = !hasSector(company.sector) && p && hasSector(p.sector) ? { sector: p.sector } : {};
-  return p && p.ltp > 0 ? { ...company, ...sector, price: p.ltp, changePct: p.percent } : { ...company, ...sector };
+  const priced = p && p.ltp > 0 ? { ...company, ...sector, price: p.ltp, changePct: p.percent } : { ...company, ...sector };
+  const shares = company.paidUpCapital && company.paidUpCapital > 0 ? company.paidUpCapital / (company.faceValue || 10) : null;
+  const marketCap = shares && priced.price && priced.price > 0 ? priced.price * shares : company.marketCap ?? null;
+  const range = noTradesInYear(company.series ?? []) ? { weekHigh52: null, weekLow52: null } : {};
+  return { ...priced, marketCap, ...range };
 }
 
 function memoBySource<T>(build: () => Promise<T>): () => Promise<T> {

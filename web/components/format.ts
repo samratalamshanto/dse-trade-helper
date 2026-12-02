@@ -10,6 +10,25 @@ export const tone = (n: number | null | undefined): string => (n == null || n ==
 
 export const pctNum = (v: number | null | undefined): string => (v == null ? '—' : Number.isInteger(v) ? String(v) : fmt(v, 2));
 
+// "10%", "10% bonus" or both; a missing cash part is left out, never shown as "—%".
+export const dividendParts = (cashPct: number | null | undefined, stockPct: number | null | undefined): string[] =>
+  [cashPct != null ? `${pctNum(cashPct)}%` : null, stockPct ? `${pctNum(stockPct)}% bonus` : null].filter((x): x is string => x != null);
+
+// The best value of a /compare row; a "higher is better" row marks none when the highest is zero or below.
+export function bestKey(vals: readonly (readonly [string, number])[], better: 'low' | 'high'): string | null {
+  if (vals.length < 2) return null;
+  const best = vals.reduce((a, b) => ((better === 'low' ? b[1] < a[1] : b[1] > a[1]) ? b : a));
+  return better === 'high' && best[1] <= 0 ? null : best[0];
+}
+
+// "Wed 5 Nov", with the year when it is not this year ("Wed 5 Nov 2025").
+export function sessionDayLabel(iso: string | null | undefined, lang: string, todayIso: string): string | null {
+  if (!iso) return null;
+  const sameYear = iso.slice(0, 4) === todayIso.slice(0, 4);
+  return new Date(iso + 'T00:00:00Z').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB',
+    { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).replace(',', '');
+}
+
 export const fmtDate = (iso: string | null | undefined): string =>
   iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
 

@@ -7,7 +7,8 @@ import { ShareholdingDonut } from '@/components/company/SafetyOwners';
 import { BuyPlanner, SellEase } from '@/components/planner/BuyPlanner';
 import { Tr } from '@/components/Tr';
 import { bnDate, useLang } from '@/components/i18n';
-import { fmt, moneyPerDay, sectorName, signed, tone } from '@/components/format';
+import { fmt, moneyPerDay, sectorName, sessionDayLabel, signed, tone } from '@/components/format';
+import { dhakaToday } from '@/lib/dhaka';
 import { Icon, Info, type IconName } from '@/components/ui';
 import { sellEase } from '@/lib/buy-planner';
 import { oneYearChange } from '@/lib/price-history';
@@ -42,8 +43,10 @@ export function websiteHref(raw: string | null | undefined): string | null {
   return /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(v) ? 'https://' + v : null;
 }
 
-export function RangeBar52({ c, compact = false }: { c: Company; compact?: boolean }) {
+export function RangeBar52({ c, compact = false, illiquid = false }: { c: Company; compact?: boolean; illiquid?: boolean }) {
   const lo = c.weekLow52, hi = c.weekHigh52, p = c.price;
+  // The hero already says "No trades in 52 weeks" in place of the change, so the compact bar shows nothing.
+  if (illiquid) return compact ? null : <p className="muted small"><Tr text="No trades in 52 weeks" /></p>;
   if (lo == null || hi == null || p == null || !(hi > lo)) return compact ? null : <p className="muted small"><Tr text="No 52-week range from DSE." /></p>;
   const at = Math.min(100, Math.max(0, ((p - lo) / (hi - lo)) * 100));
   return (
@@ -136,7 +139,7 @@ function TodayPanel({ d }: { d: CompanyDetail }) {
   const { lang } = useLang();
   const x = d.today as (CompanyDetail['today'] & { sessionDate?: string | null }) | null;
   if (!x) return null;
-  const day = x.sessionDate ? new Date(x.sessionDate + 'T00:00:00Z').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
+  const day = sessionDayLabel(x.sessionDate, lang, dhakaToday());
   const change = x.close != null && x.prevClose != null ? x.close - x.prevClose : null;
   const pct = change != null && x.prevClose ? (change / x.prevClose) * 100 : null;
   return (
@@ -164,7 +167,7 @@ export function Overview({ d }: { d: CompanyDetail }) {
       {d.today ? <TodayPanel d={d} /> : null}
       <div style={{ marginTop: d.today ? 14 : 0 }}><KeyFacts d={d} /></div>
       <div className="panel" style={{ marginTop: 14 }}><h3><Tr text="Price" /> <Info text="Tap or hover the line to see the price on each day." /></h3><PriceChart c={c} /></div>
-      <div style={{ marginTop: 14 }}><BuyPlanner key={c.code} code={c.code} bar={<RangeBar52 c={c} />} /></div>
+      <div style={{ marginTop: 14 }}><BuyPlanner key={c.code} code={c.code} bar={<RangeBar52 c={c} illiquid={d.analysis.metrics.illiquid} />} /></div>
       <div className="panel" style={{ marginTop: 14 }}><h3><Tr text="Who owns the shares" /></h3><ShareholdingDonut sp={sp} height={200} />
         <p className="why">{t('As on')} {lang === 'bn' && sp?.date ? bnDate(sp.date) ?? sp.date : sp?.date || '—'}.</p></div>
       <div className="grid g2" style={{ marginTop: 14 }}>
