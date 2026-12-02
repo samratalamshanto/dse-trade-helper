@@ -27,7 +27,7 @@ import { IncomeSection } from '@/components/portfolio/IncomeSection';
 import { WhatIfCalc } from '@/components/portfolio/WhatIfCalc';
 import css from './trades.module.css';
 import { RangeCell } from '@/components/PositionBar';
-import { StockFactCells, StockFactHeads } from '@/components/StockFacts';
+import { StockFactCells, StockFactHeads, StockFactsNote } from '@/components/StockFacts';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Dividends { upcoming: CalendarRow[]; recent: CalendarRow[]; expected: CalendarRow[]; session: MarketSession | null }
@@ -272,7 +272,7 @@ export default function PortfolioPage() {
         {!held.length ? <p className="muted">{tr('You hold no shares now.')}</p> : <>
         <p className="small muted">{tr('The status comes from fixed rules on your numbers and public DSE data. It is a learning aid, not advice. Tap a status to see why.')}</p>
         <table className="cards">
-          <thead><tr><th>{tr('Code')}</th><th className="n">{tr('Shares')}</th><th className="n">{tr('Avg cost')}</th><th className="n">{tr('Price now')}</th><th className="n">{tr('Value')}</th><th className="n">{tr('Profit / loss')}</th><th>{tr('52-wk')}</th><StockFactHeads swing /><th>{tr('Signal · your rules')}</th></tr></thead>
+          <thead><tr><th>{tr('Code')}</th><th className="n">{tr('Shares')}</th><th className="n">{tr('Avg cost')}</th><th className="n">{tr('Price now')}</th><th className="n">{tr('Value')}</th><th className="n">{tr('Profit / loss')}</th><th>{tr('52-wk')}</th><StockFactHeads /><th>{tr('Signal · your rules')}</th></tr></thead>
           <tbody>{held.map((h) => {
             const open = openReasons === h.code;
             const co = companies.find((x) => x.code === h.code);
@@ -297,7 +297,7 @@ export default function PortfolioPage() {
                 ) : null}
               </Fragment>
             );
-          })}</tbody></table></>}
+          })}</tbody></table><StockFactsNote /></>}
         {closed.length ? <p className={`small ${css.closed}`}>{tr('Sold out')}: {closed.map((h, i) => <span key={h.code}>{i ? ', ' : ''}<b>{h.code}</b> <span className={tone(h.realised)}>{signed(h.realised)}</span></span>)} · <Link href="/my-trades">{tr('See each sell on My trades')}</Link></p> : null}
         </div>
       ) : null}

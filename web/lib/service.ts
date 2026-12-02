@@ -4,6 +4,7 @@ import { DATA_VERSION } from './company.ts';
 import { paidYears } from './dividend-checks.ts';
 import { priceHistory } from './price-history.ts';
 import { stockFacts } from './stock-facts.ts';
+import { dsexHistory } from './index-history.ts';
 import { snapshot, intraday, livePrices, marketSession, seen, remember, SNAPSHOT_TTL_MS, FAILURE_TTL_MS, type MarketSession, type SnapshotRow, type Intraday, type Snapshot } from './dse.ts';
 import { allCompanies, fetchCompany, readLastSession, saveCompanies, saveLastSession, storeVersion, NotFoundError, type StoredCompany, type LastSession } from './store.ts';
 
@@ -110,12 +111,13 @@ const recordDividendFields = (d: RecordDividend | null) => ({
 });
 
 async function buildCompanyList() {
+  const dsexLoad = dsexHistory().catch((e: unknown) => { console.warn('DSEX history not available; stock facts show without DSEX', e); return []; });
   const live: Live = await livePrices().catch(() => ({}));
   const equities = new Set(Object.values(live).filter((p) => p.assetType === 'EQ').map((p) => p.code));
   const all = Object.values(allCompanies()).filter((c) => !equities.size || equities.has(c.code)).map((c) => withLive(c, live));
   const medians = sectorMedians(all);
   if (all.some(isStale)) void scanStale();
-  const facts = stockFacts(all);
+  const facts = stockFacts(all, new Date(), await dsexLoad);
   const rows = all.map((c) => {
     const a = analyze(c, medians[c.sector]);
     return {

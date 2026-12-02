@@ -1,33 +1,77 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySwing, dividendChange, dividendSentence, ownerTrend, rankPct, sixMonthChange, stockFacts, SIX_MONTH_DAYS, SWING_DAYS } from '../lib/stock-facts.ts';
+import { aboveAverage, adjustedCloses, AVERAGE_DAYS, dailySwing, dividendChange, dividendSentence, indexChange, MIN_TRADED_DAYS, ownerTrend, rankPct, sixMonthChange, stockFacts, SWING_DAYS } from '../lib/stock-facts.ts';
 import { translateLine } from '../components/i18n-match.ts';
+import type { IndexPoint } from '../lib/index-history.ts';
 import type { Declaration, SeriesPoint } from '../lib/types.ts';
 
 const NOW = new Date('2026-12-01T06:00:00Z');
-const series = (prices: number[]): SeriesPoint[] => prices.map((price, i) => ({ date: `2026-01-${String(i % 28 + 1).padStart(2, '0')}`, price, volume: 1 }));
+const DAY = 86_400_000;
+// One traded point per calendar day, the last on 2026-11-30.
+const dateBack = (n: number) => new Date(Date.parse('2026-11-30T00:00:00Z') - n * DAY).toISOString().slice(0, 10);
+const series = (prices: number[]): SeriesPoint[] => prices.map((price, i) => ({ date: dateBack(prices.length - 1 - i), price, volume: 100, trades: 5 }));
 const flat = (n: number, p = 10) => Array.from({ length: n }, () => p);
+const adj = (prices: number[], decls: Declaration[] = []) => adjustedCloses(series(prices), decls, 10);
 const decl = (periodEnd: string, announced: string, over: Partial<Declaration> = {}): Declaration => ({ periodEnd, announced, cashPct: null, stockPct: null, ...over });
 
-test('6-month change: close 126 trading days back to the live price, else the last close', () => {
-  const s = series([...flat(10, 50), 100, ...flat(SIX_MONTH_DAYS - 1, 110), 118]);
-  assert.equal(sixMonthChange(s), 18);
-  assert.equal(sixMonthChange(s, 120), 20);
-  assert.equal(sixMonthChange(s, 0), 18, 'ltp 0 before the open keeps the last close');
+test('6-month change: close on or before 183 days back to the live price, else the last close', () => {
+  const prices = [...flat(10, 50), 100, ...flat(182, 110), 118];
+  assert.deepEqual(sixMonthChange(adj(prices)), { pct: 18, from: dateBack(183), to: dateBack(0) });
+  assert.equal(sixMonthChange(adj(prices), 120)!.pct, 20);
+  assert.equal(sixMonthChange(adj(prices), 0)!.pct, 18, 'ltp 0 before the open keeps the last close');
 });
 
-test('6-month change: short history, bad prices and an empty series give null', () => {
-  assert.equal(sixMonthChange(series(flat(SIX_MONTH_DAYS))), null);
-  assert.equal(sixMonthChange(series([...flat(SIX_MONTH_DAYS), 0, NaN])), null, 'zero and NaN closes do not count as days');
+test('6-month change: short history, a series that does not reach back, bad prices and an empty series give null', () => {
+  assert.equal(sixMonthChange(adj(flat(MIN_TRADED_DAYS - 1))), null);
+  assert.equal(sixMonthChange(adj(flat(150))), null, '150 days do not reach 183 days back');
+  assert.equal(adjustedCloses(series([10, 0, NaN, 11])).length, 2, 'zero and NaN closes are dropped');
   assert.equal(sixMonthChange([]), null);
 });
 
-test('daily swing: population std dev of daily % moves over the last 60 days', () => {
+test('a base close older than 213 days (a share that seldom trades) gives no 6-month change', () => {
+  const s = series([...flat(400, 10), 12]).filter((p, i) => i < 150 || i > 380);
+  assert.ok(s.length >= MIN_TRADED_DAYS);
+  assert.equal(sixMonthChange(adjustedCloses(s)), null);
+});
+
+test('untraded days are skipped: they count as no history and no move', () => {
+  const s = series([...flat(200, 10)]).map((p, i) => (i % 2 ? { ...p, volume: 0, trades: 0 } : p));
+  assert.equal(adjustedCloses(s).length, 100);
+  assert.equal(sixMonthChange(adjustedCloses(s)), null, '100 traded days are too few');
+});
+
+test('a bonus ex-date is not a price move: 20% bonus, close 120 -> 100 next day', () => {
+  const prices = [...flat(200, 120), ...flat(SWING_DAYS, 100)];
+  const bonus = [{ periodEnd: '2026-06-30', announced: '2026-08-01', recordDate: dateBack(SWING_DAYS), stockPct: 20, cashPct: 0 }];
+  assert.equal(sixMonthChange(adj(prices, bonus))!.pct, 0);
+  assert.equal(dailySwing(adj([...flat(2, 120), ...flat(SWING_DAYS, 100)], [{ ...bonus[0], recordDate: dateBack(SWING_DAYS) }])), 0);
+  assert.ok(sixMonthChange(adj(prices))!.pct < -16, 'raw closes would show the -17% drop');
+});
+
+test('daily swing: population std dev of daily % moves over the last 60 traded days', () => {
   const up = Array.from({ length: SWING_DAYS + 1 }, (_, i) => (i % 2 ? 110 : 100));
-  assert.ok(Math.abs(dailySwing(series(up))! - 9.55) < 0.01);
-  assert.equal(dailySwing(series(flat(SWING_DAYS + 1))), 0);
-  assert.equal(dailySwing(series(flat(SWING_DAYS))), null, 'needs 61 closes');
-  assert.equal(dailySwing(series([...flat(SWING_DAYS), NaN])), null);
+  assert.ok(Math.abs(dailySwing(adj(up))! - 9.55) < 0.01);
+  assert.equal(dailySwing(adj(flat(SWING_DAYS + 1))), 0);
+  assert.equal(dailySwing(adj(flat(SWING_DAYS))), null, 'needs 61 closes');
+});
+
+const points = (values: number[]): IndexPoint[] => values.map((value, i) => ({ date: dateBack(values.length - 1 - i), value }));
+
+test('DSEX over the same window as the stock: its close on or before the stock base date to its latest close', () => {
+  const dsex = points([...flat(100, 5000), 5500, ...flat(183, 5200), 5300]);
+  assert.equal(indexChange(dsex, dateBack(183)), 1.9, '5200 -> 5300');
+  assert.equal(indexChange(dsex, dateBack(184)), -3.6, '5500 -> 5300');
+  assert.equal(indexChange(dsex, dateBack(400)), null, 'history does not reach back');
+  assert.equal(indexChange([], dateBack(10)), null, 'no index history: the stock facts still render');
+  assert.equal(indexChange(dsex, dateBack(183), dateBack(1)), 0, 'ends on the stock last traded day, not today');
+  assert.equal(indexChange(dsex, null), null);
+});
+
+test('DSEX against its 200-day average; null with fewer than 200 points', () => {
+  assert.equal(aboveAverage(points([...flat(AVERAGE_DAYS - 1, 5000), 5100])), true);
+  assert.equal(aboveAverage(points([...flat(AVERAGE_DAYS - 1, 5000), 4900])), false);
+  assert.equal(aboveAverage(points(flat(AVERAGE_DAYS - 1, 5000))), null);
+  assert.equal(aboveAverage([]), null);
 });
 
 test('rank: share of the other stocks beaten, both ways; null without a value or peers', () => {
@@ -93,6 +137,19 @@ test('dividend: year totals count interims, from the yearly table or from interi
   assert.equal(revised.cashPct, 25, 'a revised final for the same year keeps the interim in the total');
 });
 
+test('rate sums are compared at 2 decimals: interims 7.1 + 3.3 are the same as 10.4', () => {
+  const d = dividendChange([
+    decl('2026-06-30', '2026-10-20', { cashPct: 7.1 }), decl('2026-06-30', '2026-03-01', { cashPct: 3.3, interim: true }),
+  ], [{ year: 2025, cash: 10.4 }], NOW)!;
+  assert.deepEqual([d.kind, d.cashPct], ['other', 10.4]);
+});
+
+test('up needs more cash and no less bonus', () => {
+  const k = (cur: Partial<Declaration>, prev: Partial<Declaration>) => dividendChange([decl('2026-06-30', '2026-10-20', cur), decl('2025-06-30', '2025-10-20', prev)], [], NOW)!.kind;
+  assert.equal(k({ cashPct: 5 }, { stockPct: 10 }), 'other', '0 cash + 10 stock -> 5 cash + 0 stock');
+  assert.equal(k({ cashPct: 5, stockPct: 10 }, { stockPct: 10 }), 'up');
+});
+
 test('every dividend sentence has its Bangla', () => {
   const cases = [
     { cashPct: 10, stockPct: 0, prevCashPct: 25, prevStockPct: 0, kind: 'cut' as const },
@@ -106,17 +163,24 @@ test('every dividend sentence has its Bangla', () => {
   }
 });
 
-test('owner trend: first and last report, sponsor fall in points', () => {
+test('owner trend: latest report against the earliest in the 12 months before it', () => {
   const o = ownerTrend([
+    { date: 'Jun 30, 2025 (year ended)', sponsor: 60, foreign: 1 },
     { date: 'Jun 30, 2026 (year ended)', sponsor: 51.2, foreign: 4.1, institution: 12 },
     { date: 'Sep 30, 2026', sponsor: 50, foreign: 5 },
     { date: 'Nov 30, 2026', sponsor: 49, foreign: 6.3, institution: 11.4 },
-  ])!;
-  assert.deepEqual(o, { sponsorFrom: 51.2, sponsorTo: 49, foreignFrom: 4.1, foreignTo: 6.3, institutionFrom: 12, institutionTo: 11.4, from: 'Jun 2026', to: 'Nov 2026', sponsorFall: 2.2 });
+  ], NOW)!;
+  assert.deepEqual(o, { sponsorFrom: 51.2, sponsorTo: 49, foreignFrom: 4.1, foreignTo: 6.3, institutionFrom: 12, institutionTo: 11.4, from: 'Jun 2026', to: 'Nov 2026', sponsorFall: 2.2, current: true });
+});
+
+test('owner trend: an old latest report is not current, so no badge shows', () => {
+  const o = ownerTrend([{ date: 'Jun 30, 2024', sponsor: 55 }, { date: 'Oct 31, 2025', sponsor: 50 }], NOW)!;
+  assert.equal(o.current, false);
+  assert.equal(o.from, null, 'Jun 2024 is more than 12 months before Oct 2025');
 });
 
 test('owner trend: one report gives only the current split; no data gives null', () => {
-  const o = ownerTrend([{ date: 'Nov 30, 2026', sponsor: 60, foreign: 0.8 }])!;
+  const o = ownerTrend([{ date: 'Nov 30, 2026', sponsor: 60, foreign: 0.8 }], NOW)!;
   assert.equal(o.from, null);
   assert.equal(o.sponsorFall, null);
   assert.equal(o.sponsorTo, 60);
@@ -125,11 +189,15 @@ test('owner trend: one report gives only the current split; no data gives null',
 });
 
 test('stockFacts ranks every company in the list and copes with missing fields', () => {
-  const rise = (to: number) => series([...flat(SIX_MONTH_DAYS), to]);
-  const f = stockFacts([{ code: 'A', series: rise(12) }, { code: 'B', series: rise(11) }, { code: 'C', series: rise(10) }, { code: 'NEW' }], NOW);
+  const rise = (to: number) => series([...flat(200), to]);
+  const dsex = points([...flat(AVERAGE_DAYS, 5000), 5100]);
+  const f = stockFacts([{ code: 'A', series: rise(12) }, { code: 'B', series: rise(11) }, { code: 'C', series: rise(10) }, { code: 'NEW' }], NOW, dsex);
   assert.equal(f.A.change6m, 20);
   assert.equal(f.A.change6mRank, 100);
   assert.equal(f.C.change6mRank, 0);
-  assert.equal(f.A.historyDays, SIX_MONTH_DAYS + 1);
-  assert.deepEqual(f.NEW, { historyDays: 0, change6m: null, change6mRank: null, swing: null, swingRank: null, dividend: null, owners: null });
+  assert.equal(f.A.dsex6m, 2);
+  assert.equal(f.A.dsexAboveAverage, true);
+  assert.equal(f.A.historyDays, 201);
+  assert.deepEqual(f.NEW, { historyDays: 0, change6m: null, change6mRank: null, dsex6m: null, dsexAboveAverage: true, swing: null, swingRank: null, dividend: null, owners: null });
+  assert.equal(stockFacts([{ code: 'A', series: rise(12) }], NOW).A.dsex6m, null, 'without DSEX history the DSEX parts are null');
 });

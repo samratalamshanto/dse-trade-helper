@@ -17,7 +17,7 @@ import type { MarketSession } from '@/lib/dse';
 import { CompanySearch } from '@/components/CompanySearch';
 import { PositionBar } from '@/components/PositionBar';
 import { rangeStats } from '@/lib/range';
-import { StockFactCells, StockFactHeads } from '@/components/StockFacts';
+import { StockFactCells, StockFactHeads, StockFactsNote } from '@/components/StockFacts';
 
 interface Companies { rows: CompanyRow[]; session: MarketSession | null }
 interface Calendar { upcoming: CalendarRow[]; recent: CalendarRow[]; session: MarketSession | null }
@@ -142,6 +142,7 @@ export default function WatchlistPage() {
           })}</tbody>
         </table></div>
       )}
+      {codes.length ? <StockFactsNote /> : null}
       <p className="why">{t('Prices refresh every minute while the market is open. Press ★ to remove a company.')}</p>
     </>
   );

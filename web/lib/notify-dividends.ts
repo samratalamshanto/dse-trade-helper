@@ -13,8 +13,9 @@ export function dividendCutAlerts(input: Pick<NotifyInput, 'clock' | 'companies'
   return (input.companies ?? []).flatMap((c) => {
     const d = c.facts?.dividend;
     if (!inScope.has(c.code) || !d || (d.kind !== 'cut' && d.kind !== 'skip') || d.announced < since) return [];
-    const title = d.kind === 'cut' ? 'dividend cut' : 'no dividend';
-    return [{ key: `divcut:${c.code}:${d.announced}`,
+    const title = d.kind === 'cut' ? 'dividend cut' : 'no dividend declared';
+    // One key per fiscal year, so a corrected re-announcement of the same final is not sent again.
+    return [{ key: `divcut:${c.code}:${d.year}`,
       text: `✂️ <b>${escapeHtml(c.code)} — ${title}</b>\n${escapeHtml(dividendSentence(d))}\nAnnounced on DSE: ${d.announced}\nOpen: ${site}/c/${encodeURIComponent(c.code)}` }];
   });
 }
