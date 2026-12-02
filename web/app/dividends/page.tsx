@@ -85,7 +85,7 @@ export default function DividendsPage() {
   const [q, setQ] = useState('');
   // Title and tabs stay on screen while the data loads, so a tab change does not look like a page reload.
   const head = <><h1><Tr text="Dividends" /></h1><CompanyTabs /></>;
-  if (error && !d) return <>{head}<RetryNote busy={loading} onRetry={() => refresh()}>{t('Could not load the dividend calendar')}: {error}</RetryNote></>;
+  if (error && !d) return <>{head}<RetryNote busy={loading} onRetry={() => refresh()}>{t('Could not load the dividend calendar')}: {t(error)}</RetryNote></>;
   if (!d) return <>{head}<Skeleton label={t('Loading dividends')} rows={8} /></>;
 
   const sort = sorts[tab], byDefault = sort === DEFAULT_SORT[tab];

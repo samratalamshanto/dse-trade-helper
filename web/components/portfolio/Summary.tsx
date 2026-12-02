@@ -25,19 +25,21 @@ export interface MoneyTotals { bought: number; sold: number }
 export function Summary({ holdings, commissionPaid, dividends, noDividendData = [], totals, children }: { holdings: Valued[]; commissionPaid: number; dividends: number | null; noDividendData?: string[]; totals: MoneyTotals; children?: ReactNode }) {
   const { t } = useLang();
   const cost = holdings.reduce((a, h) => a + h.invested, 0);
-  const value = holdings.reduce((a, h) => a + (h.value ?? h.invested), 0);
+  // A held share without a live price makes value, profit now and the total unknown; cost is never shown as value.
+  const unpriced = holdings.some((h) => h.shares > 0 && h.value == null);
+  const value = unpriced ? null : holdings.reduce((a, h) => a + (h.value ?? 0), 0);
   const realised = holdings.reduce((a, h) => a + h.realised, 0);
-  const pl = value - cost;
-  const result = dividends == null ? null : pl + realised + dividends;
+  const pl = value == null ? null : value - cost;
+  const result = dividends == null || pl == null ? null : pl + realised + dividends;
   const card = (label: string, body: ReactNode, note?: ReactNode) => (
     <div><div className={css.label}>{t(label)}</div>{body}{note ? <div className="small muted">{typeof note === 'string' ? t(note) : note}</div> : null}</div>
   );
   return (
     <div className={`panel ${css.summary}`}>
-      {card('Total result', <div className={`${css.value} ${css.headline} ${tone(result)}`}>{result == null ? t('Working out…') : signed(result)}</div>, 'Profit now + profit from sales + dividends')}
-      {card('Value now', <div className={css.value}>৳{fmt(value)}</div>)}
+      {card('Total result', <div className={`${css.value} ${css.headline} ${tone(result)}`}>{result == null ? (unpriced ? '—' : t('Working out…')) : signed(result)}</div>, 'Profit now + profit from sales + dividends')}
+      {card('Value now', <div className={css.value}>{value == null ? '—' : `৳${fmt(value)}`}</div>, unpriced ? 'No live price yet' : undefined)}
       {card('Cost of shares held', <div className={css.value}>৳{fmt(cost)}</div>)}
-      {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
+      {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{pl != null && cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
       {card('Profit / loss from sales', <div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div>)}
       {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>,
         noDividendData.length ? <>{t('Not counted, no dividend data for:')} {noDividendData.join(', ')}</> : 'Cash dividends, sold shares included')}

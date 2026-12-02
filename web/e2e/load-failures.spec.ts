@@ -26,6 +26,28 @@ test('portfolio keeps the trades and shows Retry when the value call fails', asy
   await expect(holdingsPanel(page).locator('tbody tr').filter({ hasText: 'GP' })).toContainText('10');
 });
 
+test('portfolio: a cut-off 200 from the value call shows the note and Retry, no crash, and no made-up value', async ({ page }) => {
+  await page.route('**/api/portfolio/value', (r: Route) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"trades":[{"id"' }));
+  await page.goto('/portfolio');
+  const note = page.locator('.note.retry');
+  await expect(note).toContainText('Could not read the answer. Try again. Your trades are safe in this browser.');
+  await expect(note.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(holdingsPanel(page).locator('tbody tr').filter({ hasText: 'GP' })).toContainText('10');
+  const summary = page.locator('.panel').filter({ hasText: 'Cost of shares held' }).first();
+  for (const label of ['Value now', 'Profit / loss now', 'Total result']) await expect(summary.locator(':scope > div').filter({ has: page.getByText(label, { exact: true }) })).toContainText('—');
+  await expect(summary).toContainText('No live price yet');
+  await expect(summary).toContainText('৳1,000.00'); // the cost stays
+});
+
+test('plans: a cut-off 200 from the plans call shows the note and Retry, no crash', async ({ page }) => {
+  await page.route('**/api/portfolio/plans', (r: Route) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"plans":[{"id"' }));
+  await page.goto('/plans');
+  const note = page.locator('.note.retry');
+  await expect(note).toContainText('Could not read the answer. Try again. Your plans are safe in this browser.');
+  await expect(note.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'GP plan' })).toBeVisible();
+});
+
 test('plans keep the saved plan and show Retry when the plans call fails', async ({ page }) => {
   let fail = true;
   await page.route('**/api/portfolio/plans', (r: Route) => (fail ? r.abort() : r.fallback()));
@@ -56,4 +78,16 @@ test('a cut-off company list does not crash the page', async ({ page }) => {
   await page.goto('/all');
   await expect(page.getByText('Could not read the answer. Try again.').first()).toBeVisible();
   await expect(page.locator('#nav')).toBeVisible();
+});
+
+test.describe('sheet mode', () => {
+  test.use({ allowedConsole: [/status of 502/] });
+  test('a failed Sheet read shows the server reason, says nothing changed, and that no data is shown yet', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tradesKey', 'k'.repeat(20)));
+    await page.route('**/api/trades**', (r: Route) => r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"Google Sheet unreachable."}' }));
+    await page.goto('/portfolio');
+    const note = page.locator('.note.retry');
+    await expect(note).toContainText('Google Sheet unreachable. Nothing was changed. Your data is not shown until it loads.');
+    await expect(note.getByRole('button', { name: 'Retry' })).toBeVisible();
+  });
 });

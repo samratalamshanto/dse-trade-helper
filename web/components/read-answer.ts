@@ -9,3 +9,6 @@ export async function readAnswer(res: Response): Promise<unknown> {
   if (typeof body !== 'object' || body === null) throw new Error(UNREADABLE_ANSWER);
   return body;
 }
+
+// The server's own words when it answered (call() adds the status), '' when the request never got an answer.
+export const answeredMessage = (e: unknown): string => (e instanceof Error && (e as { status?: number }).status != null ? e.message : '');

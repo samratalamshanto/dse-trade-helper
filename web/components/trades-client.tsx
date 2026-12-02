@@ -1,6 +1,7 @@
 import type { Limits, LimitSettings, PositionCheck } from '@/lib/positions';
 import type { Holding, Trade } from '@/lib/trades';
 import { readStored, writeStored } from '@/components/useStored';
+import { readAnswer } from '@/components/read-answer';
 
 // Shared by /portfolio and the dashboard card: the stored trades key, the keyed API call and the check badge.
 export const KEY_STORE = 'tradesKey';
@@ -43,9 +44,8 @@ export function ensureKey(): Promise<string> {
 
 export async function call<T>(key: string, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), 'x-trades-key': key } });
-  const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw Object.assign(new Error(body.error ?? `Server answered ${res.status}.`), { status: res.status });
-  return body;
+  // A cut-off 200 body rejects too, never {}; the status lets callers tell a refused key (401) from no answer.
+  return (await readAnswer(res).catch((e: unknown) => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { status: res.status }); })) as T;
 }
 
 const TONE_CLASS: Record<string, string> = { bad: 's-avoid', warn: 's-caution', info: 's-info', good: 's-research', neutral: 's-neutral' };

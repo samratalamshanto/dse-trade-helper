@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { fmt, fmtDate } from '@/components/format';
 import { deletePlan, dropRefusedKey, listPlans, savePlan, unpricedPlans, useMode } from '@/components/portfolio-store';
 import { RetryNote } from '@/components/ui';
+import { answeredMessage } from '@/components/read-answer';
+import { useLang } from '@/components/i18n';
 import { PlanForm, type PlanDraft } from '@/components/planner/PlanForm';
 import { STATUS_PILL, type LivePlan, type PlansList } from '@/components/planner/plan-text';
 import css from '@/components/planner/planner.module.css';
@@ -26,16 +28,17 @@ export default function PlansPage() {
   const { mode, ready } = useMode();
   const [data, setData] = useState<PlansList | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The last plans stay on screen when a reload fails; this shows the Retry beside them.
-  const [loadFailed, setLoadFailed] = useState(false);
+  // The last plans stay on screen when a reload fails; this shows the Retry beside them. '' = no answer, else the server's message.
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setBusy(true);
-    try { setData(await listPlans()); setError(null); setLoadFailed(false); } catch (e) {
+    try { setData(await listPlans()); setError(null); setLoadFailed(null); } catch (e) {
       console.warn('plans: not loaded; keeping the last list', e);
-      setLoadFailed(true);
+      setLoadFailed(answeredMessage(e));
       // Nothing shown yet: this browser's own plans, without prices, rather than an empty page.
       setData((d) => d ?? unpricedPlans());
       if ((e as { status?: number }).status === 401) dropRefusedKey();
@@ -70,7 +73,10 @@ export default function PlansPage() {
       <KeyStoppedNote />
       <UnreadableNote />
       {error ? <div className="note bad" role="alert">{error}</div> : null}
-      {loadFailed ? <RetryNote busy={busy} onRetry={() => void load()}><Tr text={mode === 'sheet' ? 'Could not update the plans. Your plans are safe in your Google Sheet.' : 'Could not update the plans. Your plans are safe in this browser.'} /></RetryNote> : null}
+      {loadFailed != null ? <RetryNote busy={busy} onRetry={() => void load()}>
+        {loadFailed ? `${t(loadFailed)} ${t(mode === 'sheet' ? 'Nothing was changed.' : 'Your plans are safe in this browser.')}` : t(mode === 'sheet' ? 'Could not load your plans from your Google Sheet. Nothing was changed.' : 'Could not update the plans. Your plans are safe in this browser.')}
+        {data ? null : ` ${t('Your data is not shown until it loads.')}`}
+      </RetryNote> : null}
       {data?.badRows.length ? <div className="note warn">Rows {data.badRows.join(', ')} in the plans tab of your Google Sheet could not be read; fix them in the Sheet.</div> : null}
       {!data && (busy || !ready) ? <div className="skel" style={{ height: 120 }} aria-busy="true" aria-label="Loading plans" /> : null}
       {data && !data.plans.length ? <div className="panel empty"><p>No plans yet. Open a company and use <b>Plan a buy</b>, then <b>Save as plan</b>.</p><p><Link className="btn primary" href="/all"><Tr text="Browse companies" /></Link></p></div> : null}

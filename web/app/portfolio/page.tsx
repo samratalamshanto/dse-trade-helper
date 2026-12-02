@@ -10,6 +10,7 @@ import { deleteTrade, dropRefusedKey, importFile, listTrades, saveLimits, saveTr
 import { useLang } from '@/components/i18n';
 import { boughtAndSold, commissionFor, MAX_COMMISSION_PCT, parseAmount, tradeAmount, tradesCsv, type Account, type Trade, type TradeInput } from '@/lib/trades';
 import { useApi } from '@/components/AppProvider';
+import { answeredMessage } from '@/components/read-answer';
 import { useStoredValue } from '@/components/useStored';
 import { BROKER_COMMISSION_PCT } from '@/lib/buy-planner';
 import { dividendsReceived } from '@/lib/positions';
@@ -64,8 +65,8 @@ export default function PortfolioPage() {
   const [tab, setTab] = useState<'allocation' | 'income'>('allocation');
   const [data, setData] = useState<List | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The last list stays on screen when a reload fails; this shows the Retry beside it.
-  const [loadFailed, setLoadFailed] = useState(false);
+  // The last list stays on screen when a reload fails; this shows the Retry beside it. '' = no answer, else the server's message.
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
   // Save and delete answers show next to the button that was pressed, not at the top of the page.
   const [formNote, setFormNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -119,11 +120,11 @@ export default function PortfolioPage() {
     try {
       const list = await listTrades(acc);
       // A slower answer for the other account must never replace the list now shown (Practice could show real trades).
-      if (seq === loadSeq.current) { setData(list); setError(null); setLoadFailed(false); if (!list.trades.length && !PHONE.matches) setAddOpen(true); }
+      if (seq === loadSeq.current) { setData(list); setError(null); setLoadFailed(null); if (!list.trades.length && !PHONE.matches) setAddOpen(true); }
     } catch (e) {
       if (seq !== loadSeq.current) return;
       console.warn('portfolio: trades not loaded; keeping the last list', e);
-      setLoadFailed(true);
+      setLoadFailed(answeredMessage(e));
       // Nothing shown yet: this browser's own trades, without prices, rather than an empty page.
       setData((d) => d ?? unpricedTrades(acc));
       // A key that stopped working falls back to this browser; the Sheet is not touched.
@@ -231,7 +232,8 @@ export default function PortfolioPage() {
   const moneyTotals = boughtAndSold(data?.trades ?? []);
   const closed = (data?.holdings ?? []).filter((h) => h.shares === 0);
   const sellFeePct = feePct.trim() !== '' && !badPct ? Number(feePct) : BROKER_COMMISSION_PCT;
-  const portfolioValue = held.reduce((a, h) => a + (h.value ?? h.invested), 0);
+  // A holding without a live price gets no weight rather than one made up from its cost.
+  const portfolioValue = held.reduce((a, h) => a + (h.value ?? 0), 0);
   const buyCosts = costsWithBuyFee(data?.trades ?? [], sellFeePct);
   const costOf = (h: { code: string; avgCost: number }) => buyCosts.get(h.code) ?? h.avgCost;
   const sellRows = held.map((h) => sellNow(h, costOf(h), sellFeePct));
@@ -272,7 +274,10 @@ export default function PortfolioPage() {
       ) : null}
       <div className={paper ? css.practice : undefined}>
       {error ? <div className="note bad" role="alert">{error}</div> : null}
-      {loadFailed ? <RetryNote busy={busy} onRetry={() => void load(account)}>{tr(sheet ? 'Could not update the figures. Your trades are safe in your Google Sheet.' : 'Could not update the figures. Your trades are safe in this browser.')}</RetryNote> : null}
+      {loadFailed != null ? <RetryNote busy={busy} onRetry={() => void load(account)}>
+        {loadFailed ? `${tr(loadFailed)} ${tr(sheet ? 'Nothing was changed.' : 'Your trades are safe in this browser.')}` : tr(sheet ? 'Could not load your trades from your Google Sheet. Nothing was changed.' : 'Could not update the figures. Your trades are safe in this browser.')}
+        {data ? null : ` ${tr('Your data is not shown until it loads.')}`}
+      </RetryNote> : null}
       {data?.warnings.map((w) => <div key={w} className="note warn">{tr(w)}</div>)}
       {data?.badRows.length ? <div className="note warn">{tr(`Rows ${data.badRows.join(', ')} in your Google Sheet could not be read; fix them in the Sheet.`)}</div> : null}
       {paper ? null : <OldLots busy={busy} postLot={postOldLot} onDone={oldLotsDone} />}
@@ -306,7 +311,7 @@ export default function PortfolioPage() {
                 {open ? (
                   <tr className={css.detail}><td colSpan={10}>
                     {h.check ? <ul className={css.reasons}>{h.check.reasons.map((r) => <li key={r}>{tr(r)}</li>)}</ul> : null}
-                    {h.shares > 0 ? <SellFacts h={h} cost={costOf(h)} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 ? ((h.value ?? h.invested) / portfolioValue) * 100 : null} /> : null}
+                    {h.shares > 0 ? <SellFacts h={h} cost={costOf(h)} dividends={dividendsOf(h.code)} feePct={sellFeePct} weightPct={portfolioValue > 0 && h.value != null ? (h.value / portfolioValue) * 100 : null} /> : null}
                     {h.limits ? <p className="small muted">{tr('Your limits')}: {tr(`stop-loss ${h.limits.stopPct}%, target ${h.limits.targetPct}%`)}</p> : null}
                   </td></tr>
                 ) : null}
