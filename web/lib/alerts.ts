@@ -14,14 +14,14 @@ export type AlertRule =
 export type RuleType = AlertRule['type'];
 
 // When a price rule stops: 'once' = turns itself off after it fires; 'until' = every trading day up to
-// and including `until`; 'daily' (or missing, as on rules saved before this option) = every trading day.
+// and including `until`; 'daily' = every trading day. A saved rule with no or a bad stop reads as 'once', the form's default.
 export type StopKind = 'once' | 'daily' | 'until';
 export interface PriceStop { stop?: StopKind; until?: string }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const parseStop = (r: Record<string, unknown>): PriceStop => {
   if (r.stop === 'once' || r.stop === 'daily') return { stop: r.stop };
   if (r.stop === 'until' && typeof r.until === 'string' && DATE_RE.test(r.until)) return { stop: 'until', until: r.until };
-  return {};
+  return { stop: 'once' };
 };
 // The price has already met a price rule's target, so the rule fires at the next check (and every trading day unless it stops).
 export function alreadyTrue(rule: AlertRule, price: number | null | undefined, today: string): boolean {

@@ -88,5 +88,31 @@ for (const theme of THEMES) {
       // Target input should now have 215.56
       await expect(page.getByLabel('Target price (৳)')).toHaveValue('215.56');
     });
+
+    test('a target the live price already meets warns beside the field', async ({ page }) => {
+      await page.goto('/alerts?type=price_below&code=GP');
+      const target = page.getByLabel('Target price (৳)');
+      await expect(target).toBeVisible();
+      const warning = page.getByText('GP is already ৳226.90 — this alert would come right away.');
+      await target.fill('200');
+      await expect(warning).toHaveCount(0);
+      await target.fill('230');
+      await expect(warning).toBeVisible();
+      await expect(target).toHaveAttribute('aria-describedby', 'warn-target');
+      await page.getByLabel('Rule type').selectOption('price_above');
+      await target.fill('220');
+      await expect(warning).toBeVisible();
+    });
+
+    test('default alerts: pressing again when every rule exists says so beside the button', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('watchlist', '["GP"]'));
+      await page.goto('/alerts');
+      const button = page.getByRole('button', { name: /Add default alerts for my watchlist/ });
+      await expect(button).toBeEnabled();
+      await button.click();
+      await expect(page.getByText('All default alerts are already there.')).toHaveCount(0);
+      await button.click();
+      await expect(page.getByText('All default alerts are already there.')).toBeVisible();
+    });
   });
 }

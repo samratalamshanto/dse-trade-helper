@@ -5,7 +5,7 @@ import { parsePrefs, prefsFromRows, prefsToRows } from '../lib/prefs.ts';
 const rangeRule = { id: 'rr1', kind: 'nearLow' as const, pct: 5, scope: 'all' as const };
 
 test('prefs round-trip through Sheet rows', () => {
-  const p = { watchlist: ['GP', 'WALTONHIL'], brokerCommissionPct: '0.4', alertRules: [{ type: 'price_above' as const, id: 'r1', enabled: true, code: 'GP', target: 250 }], rangeRules: [rangeRule] };
+  const p = { watchlist: ['GP', 'WALTONHIL'], brokerCommissionPct: '0.4', alertRules: [{ type: 'price_above' as const, id: 'r1', enabled: true, code: 'GP', target: 250, stop: 'once' as const }], rangeRules: [rangeRule] };
   assert.deepEqual(prefsFromRows(prefsToRows(p)), p);
 });
 

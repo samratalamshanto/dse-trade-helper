@@ -259,7 +259,7 @@ test('price rule note: kept through parse, cleaned, and shown in the message', (
     { type: 'price_above', id: 'n2', enabled: true, code: 'ROBI', target: 104, note: 42 },
   ] });
   const [below, above] = parseAlertStore(raw).rules;
-  assert.deepStrictEqual(below, { type: 'price_below', id: 'n1', enabled: true, code: 'GP', target: 96, note: 'buy 5' });
+  assert.deepStrictEqual(below, { type: 'price_below', id: 'n1', enabled: true, code: 'GP', target: 96, note: 'buy 5', stop: 'once' });
   assert.ok(!('note' in above), 'a note that is not text is dropped, the rule is kept');
   const ev = evaluateRules([below], [{ code: 'GP', price: 95, changePct: 0, flags: [] }], [], TODAY, {}).events;
   assert.strictEqual(ev[0].message, 'GP price ৳95.00 dropped to ৳96.00 · your plan: buy 5');
@@ -281,7 +281,7 @@ test('cleanNote does not cut an emoji in half', () => {
 
 // --- when a price rule stops ---
 
-test('stop: parsed; a bad stop or date falls back to every day (old rules unchanged)', () => {
+test('stop: parsed; a missing or bad stop or date falls back to once', () => {
   const raw = JSON.stringify({ rules: [
     { type: 'price_below', id: 's1', enabled: true, code: 'GP', target: 96, stop: 'once' },
     { type: 'price_below', id: 's2', enabled: true, code: 'GP', target: 96, stop: 'until', until: '2026-11-30' },
@@ -291,7 +291,17 @@ test('stop: parsed; a bad stop or date falls back to every day (old rules unchan
   const [a, b, c, d] = parseAlertStore(raw).rules;
   assert.strictEqual((a as { stop?: string }).stop, 'once');
   assert.deepStrictEqual([(b as { stop?: string }).stop, (b as { until?: string }).until], ['until', '2026-11-30']);
-  assert.ok(!('stop' in c) && !('stop' in d));
+  assert.deepStrictEqual([(c as { stop?: string }).stop, (d as { stop?: string }).stop], ['once', 'once']);
+});
+
+test('stop: an old price rule saved with no stop fires once, then turns off', () => {
+  const raw = JSON.stringify({ rules: [{ type: 'price_below', id: 'old', enabled: true, code: 'GP', target: 96 }, { type: 'price_above', id: 'day', enabled: true, code: 'GP', target: 90, stop: 'daily' }] });
+  const store = parseAlertStore(raw);
+  assert.strictEqual((store.rules[0] as { stop?: string }).stop, 'once');
+  const result = evaluateRules(store.rules, [{ code: 'GP', price: 95, changePct: 0, flags: [] }], [], TODAY, {});
+  const next = applyFiredResult(store, result, TODAY);
+  assert.strictEqual(next.rules.find((r) => r.id === 'old')?.enabled, false);
+  assert.strictEqual(next.rules.find((r) => r.id === 'day')?.enabled, true);
 });
 
 test('stop until: fires up to and including the date, not after', () => {

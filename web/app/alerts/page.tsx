@@ -78,6 +78,7 @@ export default function AlertsPage() {
   const [ruleQ, setRuleQ] = useState('');
   const [ruleType, setRuleType] = useState<RuleType | ''>('');
   const [showSuggests, setShowSuggests] = useState(false);
+  const [defaultsNote, setDefaultsNote] = useState('');
   const [hiIdx, setHiIdx] = useState(-1);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -132,6 +133,11 @@ export default function AlertsPage() {
 
   const handleAddDefaults = () => {
     const currentCompanies = data?.rows ?? [];
+    // Read the same store the update below starts from, so the message matches what was added.
+    const before = parseAlertStore(raw);
+    const missing = watchlistCodes.some((code) => !before.rules.some((r) => r.type === 'dividend' && r.code === code) || !before.rules.some((r) => r.type === 'fraud_flag' && r.code === code));
+    // Remember the store and watchlist the note is true for; any later change hides it.
+    setDefaultsNote(missing ? '' : raw + '|' + watchlistCodes.join(','));
     setRaw((cur) => {
       const s = parseAlertStore(cur);
       const byCode = Object.fromEntries(currentCompanies.map((c) => [c.code, c]));
@@ -234,6 +240,11 @@ export default function AlertsPage() {
     setShowSuggests(false);
   };
 
+  // A price rule whose target the live price already meets would fire at the next check.
+  const livePrice = companyCodes.has(upperCode) ? priceByCode[upperCode] : null;
+  const targetNum = parseFloat(formTarget);
+  const targetMet = livePrice != null && livePrice > 0 && targetNum > 0
+    && (formType === 'price_above' ? livePrice >= targetNum : formType === 'price_below' && livePrice <= targetNum);
   const needsTargetField = formType === 'price_above' || formType === 'price_below' || formType === 'big_move';
   const targetLabel = formType === 'big_move' ? 'Min % move' : 'Target price (৳)';
 
@@ -292,6 +303,8 @@ export default function AlertsPage() {
             <span className="small muted" style={{ marginLeft: 8 }}>
               {t('Adds dividend + new warning sign rules for each watchlist company.')}
             </span>
+            {/* Beside the button: pressing it when nothing is missing still answers. */}
+            <span className="small" role="status" style={{ marginLeft: 8 }}>{defaultsNote && defaultsNote === raw + '|' + watchlistCodes.join(',') ? t('All default alerts are already there.') : null}</span>
           </div>
         )}
         {store.rules.length ? (
@@ -453,9 +466,10 @@ export default function AlertsPage() {
                     placeholder={companyCodes.has(upperCode) && priceByCode[upperCode] != null ? String(priceByCode[upperCode]) : undefined}
                     style={{ width: 120 }}
                     onChange={(e) => { setFormTarget(e.target.value); setFormErrors({}); }}
-                    aria-describedby={formErrors.target ? 'err-target' : undefined}
+                    aria-describedby={formErrors.target ? 'err-target' : targetMet ? 'warn-target' : undefined}
                   />
                   {formErrors.target && <span id="err-target" className={styles.fieldErr} role="alert">{t(formErrors.target)}</span>}
+                  {targetMet ? <span id="warn-target" className="small t-warn" role="status">{t(`${upperCode} is already ৳${livePrice!.toFixed(2)} — this alert would come right away.`)}</span> : null}
                 </div>
               )}
 
