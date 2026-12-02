@@ -131,6 +131,29 @@ test.describe('/plans (API mocked)', () => {
     expect(calls[3].trim()).toBe(`DELETE /api/plans/${ID2}`);
   });
 
+  test('status filter, buttons named with the code, and "buy N now" when nothing is bought yet', async ({ page }) => {
+    await withKey(page);
+    const fresh = plan('55555555-5555-4555-8555-555555555555', { code: 'ROBI', boughtNow: 0, price: 30, targetPrice: 31, live: { status: 'reached', remaining: 10, awayPct: -3.2, text: '' } });
+    await page.route('**/api/plans**', (r) => json(r, 200, { ...LIST, plans: [...LIST.plans, fresh] }));
+    await page.goto('/plans');
+    const cards = page.locator('article');
+    await expect(cards).toHaveCount(5);
+    await expect(page.getByRole('article', { name: 'ROBI plan' })).toContainText('Target reached — buy 10 now');
+    await expect(page.getByRole('button', { name: 'Edit: BRACBANK plan' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete: ROBI plan' })).toBeVisible();
+    const filter = page.getByRole('group', { name: 'Show plans' });
+    await filter.getByRole('button', { name: 'Done' }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first().locator('.pill')).toHaveText('Done');
+    await filter.getByRole('button', { name: 'Cancelled' }).click();
+    await expect(cards).toHaveCount(0);
+    await expect(page.getByText('No plans with this status.')).toBeVisible();
+    await filter.getByRole('button', { name: 'Active' }).click();
+    await expect(cards).toHaveCount(4);
+    await filter.getByRole('button', { name: 'All' }).click();
+    await expect(cards).toHaveCount(5);
+  });
+
   test('without a key it opens straight away with the empty list, saved in this browser', async ({ page }) => {
     await page.goto('/plans');
     await expect(page.getByRole('heading', { name: 'Buy plans' })).toBeVisible();

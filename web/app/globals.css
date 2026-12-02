@@ -598,3 +598,6 @@ table.cards td { vertical-align: top; }
 .sf-badges { display: flex; flex-wrap: wrap; gap: 4px; }
 th.sf-th { white-space: normal; }
 @media (max-width: 640px) { table.cards td.sf-changed { grid-column: 1 / -1; } }
+/* lane C audit: number boxes in range filters and range rules get the page's input padding; the short "1 year" header on /all stays on one line. */
+.within-label input, .col-filter-row input, .range-rule-form input { padding: 8px 10px; border-radius: 8px; font: inherit; }
+@media (min-width: 641px) { .all-table th[data-sort="change1y"] .sort-btn { white-space: nowrap; } }

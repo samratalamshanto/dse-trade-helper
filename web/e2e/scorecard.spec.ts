@@ -22,3 +22,16 @@ test.describe('/scorecard rule table', () => {
     });
   }
 });
+
+test('/scorecard: a difference that rounds to 0.0 shows 0.0% with no sign and no right/wrong mark', async ({ page }) => {
+  await page.route('**/api/scorecard', async (r) => {
+    const res = await r.fetch(); const body = await res.json();
+    body.bySignal.research['1'] = { n: 300, right: 150, pctRight: 50, avgExcess: -0.03 };
+    r.fulfill({ response: res, json: body });
+  });
+  await page.goto('/scorecard');
+  const first = page.locator('section[aria-labelledby="sc-research"] tbody tr').first();
+  await expect(first).toContainText('0.0%');
+  await expect(first).not.toContainText('-0.0%');
+  await expect(first).not.toContainText(/right|wrong/);
+});

@@ -41,7 +41,8 @@ test('alerts page in Bangla: intro and empty rules list', async ({ page }, info)
   await page.goto('/alerts');
   await expect(page.getByText('এখনো কোনো নিয়ম নেই। নিচে একটি যোগ করুন।')).toBeVisible();
   await expect(page.getByText('সব সেটিং শুধু এই ব্রাউজারে রাখা হয়।')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'নিয়ম যোগ করুন' })).toBeVisible();
+  // Two forms add rules (price rules and 52-week range rules), so two buttons share this name.
+  await expect(page.getByRole('button', { name: 'নিয়ম যোগ করুন' }).first()).toBeVisible();
   await expectBanglaPage(page, info.project.name);
 });
 

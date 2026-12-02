@@ -20,6 +20,7 @@ import { CompanySearch } from '@/components/CompanySearch';
 import { rangePct } from '@/lib/dividend-checks';
 import { Icon } from '@/components/ui';
 import { ColumnFilters } from '@/components/ColumnFilters';
+import { Paged } from '@/components/Pager';
 import { DIV_LABEL, columnFilterTest, recordYieldPct, divState, formatConditions, parseConditions, parseDivStates } from '@/lib/column-filters';
 import { dhakaToday } from '@/lib/dhaka';
 
@@ -190,7 +191,7 @@ export function RangePage() {
   // A tab keeps who, pick, within and minScore; the sort resets to the tab's own default.
   const tabHref = (v: 'low' | 'risen') => {
     const q = new URLSearchParams(params.toString());
-    q.delete('sort'); q.delete('dir');
+    q.delete('sort'); q.delete('dir'); q.delete('page');
     if (v === 'risen') q.set('view', 'risen'); else q.delete('view');
     const qs = q.toString();
     return pathname + (qs ? '?' + qs : '');
@@ -302,8 +303,8 @@ export function RangePage() {
         </button>
       </div>
 
-      <div className="panel table-wrap">
-        <table className="cards">
+      {/* A new tab or filter goes back to page 1. */}
+      <Paged rows={shown} className="panel" resetKey={[view, who, pickParam, within, minScore, fParam, divParam, codeFilter].join('|')}>{(pageRows) => <table className="cards">
           <thead><tr>
             <SortHeader k="code" label="Company" sort={sort} onSort={onSort} />
             <SortHeader k="price" label="Price" sort={sort} onSort={onSort} numeric />
@@ -331,7 +332,7 @@ export function RangePage() {
                 <Tr text="No holdings yet. Add trades on" />{' '}
                 <Link href="/portfolio"><Tr text="Portfolio" /></Link>.
               </td></tr>
-            ) : shown.length ? shown.map((r) => (
+            ) : pageRows.length ? pageRows.map((r) => (
               <tr key={r.code} onClick={() => router.push('/c/' + encodeURIComponent(r.code))}>
                 <td>
                   <b className="mono"><a href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}>{r.code}</a></b>
@@ -361,8 +362,7 @@ export function RangePage() {
               <tr><td colSpan={showHoldings ? 9 : 6} className="empty"><Tr text={picks.length > 1 ? 'No company passes all the quick picks you chose. Turn one off to see more.' : 'No company has figures in this filter.'} /></td></tr>
             )}
           </tbody>
-        </table>
-      </div>
+        </table>}</Paged>
     </>
   );
 }

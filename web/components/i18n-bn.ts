@@ -1190,4 +1190,11 @@ export const BN: Record<string, string> = {
   'Your plans are safe in this browser.': 'আপনার পরিকল্পনা এই ব্রাউজারে নিরাপদ আছে।',
   'Your data is not shown until it loads.': 'লোড না হওয়া পর্যন্ত আপনার তথ্য দেখানো হবে না।',
   'No live price yet': 'এখনো লাইভ দাম নেই',
+  // Audit fixes: plans filter, watchlist search, alerts form, sectors, warning signs
+  'Show plans': 'পরিকল্পনা দেখান', 'Active': 'চালু', 'Done': 'সম্পন্ন', 'Cancelled': 'বাতিল', 'No plans with this status.': 'এই অবস্থার কোনো পরিকল্পনা নেই।',
+  'Find in your watchlist by code or name': 'কোড বা নাম দিয়ে ওয়াচলিস্টে খুঁজুন', 'No company in your watchlist matches the search.': 'আপনার ওয়াচলিস্টের কোনো কোম্পানি এই খোঁজার সাথে মেলে না।',
+  '{code} is already ৳{price} — this alert would come right away.': '{code} এখনই ৳{price} — এই সতর্কবার্তা সঙ্গে সঙ্গে আসবে।',
+  'All default alerts are already there.': 'সব ডিফল্ট সতর্কবার্তা আগেই যোগ করা আছে।',
+  'Showing {n} sector': '{n}টি খাত দেখানো হচ্ছে', 'pass the checks': 'সব পরীক্ষায় উত্তীর্ণ',
+  'Companies outside category Z with at least one warning-sign pattern: a fast price rise, a volume spike, sponsors or directors selling, a small company rising fast, a sudden profit jump, old financials, or a loss-making company whose price rises.': 'ক্যাটাগরি Z-এর বাইরের যেসব কোম্পানিতে অন্তত একটি সতর্ক সংকেতের ধরন আছে: দ্রুত দাম বাড়া, হঠাৎ বেশি লেনদেন, উদ্যোক্তা বা পরিচালকদের শেয়ার বিক্রি, ছোট কোম্পানির দ্রুত দাম বাড়া, হঠাৎ মুনাফা লাফ, পুরোনো আর্থিক প্রতিবেদন, বা লোকসানি কোম্পানির দাম বাড়া।',
 };

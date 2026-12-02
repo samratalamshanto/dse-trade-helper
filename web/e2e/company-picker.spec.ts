@@ -121,6 +121,28 @@ test.describe('/watchlist company picker', () => {
     await expect(page.locator('table.cards tbody tr', { hasText: 'BRACBANK' })).toBeVisible();
   });
 
+  test('one Enter adds the typed code, with or without the suggestion list open', async ({ page }) => {
+    await page.goto('/all');
+    await expect(page.locator('table.cards tbody tr').first()).toContainText('৳', { timeout: 20_000 });
+    await page.goto('/watchlist');
+    const picker = page.getByRole('combobox', { name: 'Add a company' });
+    await picker.fill('BRACBANK');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await picker.press('Enter');
+    await expect(picker).toHaveValue('');
+    await expect(page.locator('table.cards tbody tr', { hasText: 'BRACBANK' })).toBeVisible();
+    // List closed: Enter still adds a valid typed code.
+    await picker.fill('GP');
+    await picker.press('Escape');
+    await picker.press('Enter');
+    await expect(picker).toHaveValue('');
+    await expect(page.locator('table.cards tbody tr', { hasText: 'Grameenphone' })).toBeVisible();
+    // The watchlist search narrows the table by code or name.
+    await page.getByRole('searchbox', { name: 'Find in your watchlist by code or name' }).fill('grameen');
+    await expect(page.locator('table.cards tbody tr')).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Pages' })).toContainText('Showing 1–1 of 1');
+  });
+
   test('already-watched company shows "Already in watchlist" after adding', async ({ page }) => {
     await page.goto('/all');
     await expect(page.locator('table.cards tbody tr').first()).toContainText('৳', { timeout: 20_000 });

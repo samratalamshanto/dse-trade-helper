@@ -23,7 +23,9 @@ test.describe('/c/GP full DSE data', () => {
     await expect(days.locator('summary')).toHaveText(/^Show every trading day/);
     await days.locator('summary').click();
     await expect(days.locator('summary')).toHaveText(/^Hide every trading day/);
-    expect(await days.locator('tbody tr').count()).toBeGreaterThan(200);
+    // Paged, not one long scroll box: 25 rows and the pager under them.
+    await expect(days.locator('tbody tr')).toHaveCount(25);
+    await expect(days.getByRole('navigation', { name: 'Pages' })).toContainText(/Showing 1–25 of 2\d\d/);
     // Close and Change come right after Date, so they are on screen on a phone.
     await expect(days.locator('thead th')).toHaveText(['Date', 'Close', 'Change', 'Open', 'High', 'Low', 'Volume', 'Trades'], { ignoreCase: true });
   });
