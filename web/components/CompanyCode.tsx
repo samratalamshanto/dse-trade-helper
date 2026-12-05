@@ -1,6 +1,7 @@
 'use client';
 
 import { useApi } from '@/components/AppProvider';
+import { useLang } from '@/components/i18n';
 import { boardLabel, codeWithCategory } from '@/components/format';
 import type { CompanyRow } from '@/lib/service';
 
@@ -27,7 +28,8 @@ function lookupFor(rows: CompanyRow[]): (code: string) => CodeInfo {
 
 // "GP[A]", then the board (PUBLIC, SME, ...) in grey.
 export function CompanyCode({ code, category, board }: { code: string } & CodeInfo) {
-  const other = boardLabel(board);
+  const { t } = useLang();
+  const other = t(boardLabel(board));
   // The space sits inside the inline-block tag, so a link's underline stops at the code instead of running under the gap.
-  return <>{codeWithCategory(code, category)}{other ? <span className="board-tag">{' ' + other}</span> : null}</>;
+  return <>{codeWithCategory(code, category)}{other ? <span className="board-tag">{'\u00a0' + other}</span> : null}</>;
 }

@@ -217,7 +217,7 @@ test.describe('portfolio summary and holdings, from a user point of view', () =>
     await page.goto('/portfolio');
     const holdings = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Holdings', exact: true }) });
     await expect(holdings.locator('tbody tr').filter({ hasText: 'SPCL' })).toHaveCount(0);
-    await expect(holdings.getByText('Sold out:')).toContainText(/SPCL(\[\w\])?( PUBLIC)? \+৳8\.00/);
+    await expect(holdings.getByText('Sold out:')).toContainText(/SPCL(\[\w\])?(\sPUBLIC)? \+৳8\.00/);
     await holdings.getByRole('button', { name: 'Sell GP' }).click();
     await expect(side(page)).toHaveValue('SELL');
     await expect(page.getByRole('combobox', { name: /^Code/ })).toHaveValue('GP');

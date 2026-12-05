@@ -4,17 +4,16 @@ import { useEffect, useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { useApi } from '@/components/AppProvider';
 import { useStoredValue } from '@/components/useStored';
-import { ChangeText } from '@/components/CompanyCard';
 import { ChartBox, useChartColors, type Colors } from '@/components/charts';
 import { fmt, fmtDateLang, marketState } from '@/components/format';
 import { ALLOCATION, futureValue, GROWTH_RATES, GROWTH_YEARS, INITIAL_CHOICES, MONTHLY_SPLIT, PLAN_COMPANIES, RESEARCH, type PlanCompany } from '@/components/plan/data';
-import type { CompanyDetail, Dashboard } from '@/lib/service';
+import type { Dashboard } from '@/lib/service';
 import { Tr } from '@/components/Tr';
 import { useLang } from '@/components/i18n';
 import { scrollFade } from '@/components/scroll-fade';
 import { CompanyCode, useCodeInfo } from '@/components/CompanyCode';
 
-const SECTIONS = [['start', 'First steps'], ['risks', 'Risks'], ['market', 'Market'], ['companies', 'Example companies'], ['ranking', 'Ranking'], ['portfolio', 'Example portfolio'], ['growth', 'Growth'], ['research', 'Research list']] as const;
+const SECTIONS = [['start', 'First steps'], ['risks', 'Risks'], ['market', 'Market'], ['companies', 'Example companies'], ['ranking', 'Comparison'], ['portfolio', 'Example portfolio'], ['growth', 'Growth'], ['research', 'Research list']] as const;
 const SECTION_OFFSET = 90;
 const taka = (n: number) => '৳' + fmt(n, 0);
 
@@ -43,52 +42,27 @@ function usePersistentFlag(key: string): [boolean, (v: boolean) => void] {
 }
 
 function PlanCard({ p, colors }: { p: PlanCompany; colors: Colors | null }) {
-  const { data: d } = useApi<CompanyDetail>('/api/company/' + encodeURIComponent(p.code));
-  const [view, setView] = useState<'fin' | 'price'>('fin');
   const { t } = useLang();
-  const info = useCodeInfo();
-  const m = d?.analysis.metrics;
   const sets = Object.entries(p.series);
   const palette = colors ? [colors['--accent'], colors['--up'], colors['--warn']] : [];
   return (
     <div className="panel">
-      <div className="co-head">
-        <div><span className={`pill ${p.good ? 's-research' : 's-caution'}`}>{t(p.verdict)}</span>
-          <div className="co-name" style={{ marginTop: 8 }}>{p.name}</div><div className="co-sub mono"><CompanyCode code={p.code} {...info(p.code)} /> · {p.sector} · DSE</div></div>
-        <div style={{ textAlign: 'right' }}><div className="mono" style={{ fontSize: 28, fontWeight: 600 }}>{d ? '৳' + fmt(d.company.price) : '—'}</div>
-          <div className="mono small">{d ? <ChangeText pct={d.company.changePct} suffix=" today" /> : null}</div></div>
-      </div>
-      <div className="grid g4" style={{ margin: '14px 0' }}>
-        <div className="metric"><div className="k">P/E</div><div className="v mono">{m?.pe != null ? fmt(m.pe) + 'x' : '—'}</div></div>
-        <div className="metric"><div className="k">EPS</div><div className="v mono">{m?.epsNow != null ? '৳' + fmt(m.epsNow) : '—'}</div></div>
-        <div className="metric"><div className="k">NAV/share</div><div className="v mono">{d?.company.nav != null ? '৳' + fmt(d.company.nav) : '—'}</div></div>
-        <div className="metric"><div className="k">Div. yield</div><div className="v mono">{m?.latestYield != null ? fmt(m.latestYield) + '%' : '—'}</div></div>
-      </div>
-      <div className="tabs" role="tablist" aria-label={`${p.code} charts`}>
-        <button type="button" role="tab" aria-selected={view === 'fin'} onClick={() => setView('fin')}>{t('Five-year figures')}</button>
-        <button type="button" role="tab" aria-selected={view === 'price'} onClick={() => setView('price')}>{t('Price (1 year)')}</button>
-      </div>
-      {colors && view === 'fin' ? (
-        <ChartBox label={`${p.code} five-year figures`}>
-          <Bar data={{ labels: p.periods, datasets: sets.map(([label, data], i) => ({ label, data, backgroundColor: palette[i], borderRadius: 4, yAxisID: i === 0 ? 'y' : 'y1' })) }}
+      <div className="co-name">{t(p.name)}</div><div className="co-sub">{t(p.sector)}</div>
+      {colors ? (
+        <ChartBox label={`${p.name} five-year figures`}>
+          <Bar data={{ labels: p.periods.map((x) => t(x)), datasets: sets.map(([label, data], i) => ({ label: t(label), data, backgroundColor: palette[i], borderRadius: 4, yAxisID: i === 0 ? 'y' : 'y1' })) }}
             options={{ maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, y1: { display: sets.length > 1, position: 'right', beginAtZero: true, grid: { display: false } } } }} />
         </ChartBox>) : null}
-      {colors && view === 'price' && d ? (
-        <ChartBox label={`${p.code} price for the last year`}>
-          <Line data={{ labels: d.company.series.map((x) => x.date), datasets: [{ data: d.company.series.map((x) => x.price), borderColor: colors['--accent'], pointRadius: 0, borderWidth: 2, tension: 0.2 }] }}
-            options={{ maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: (ctx) => 'Close ৳' + fmt(ctx.parsed.y) } } }, scales: { x: { ticks: { maxTicksLimit: 6 } } } }} />
-        </ChartBox>) : null}
-      <p><b>{t('Why:')}</b> {p.why}</p>
-      <div className="note">{p.positive}</div>
-      <div className="note warn">{p.warning}</div>
-      <p style={{ overflowWrap: 'anywhere' }}><b>{t('Verdict:')}</b> {t(p.final)} <a href={p.link} target="_blank" rel="noopener noreferrer">{t('Source ↗')}</a></p>
+      <p><b>{t('Why:')}</b> {t(p.why)}</p>
+      <div className="note">{t(p.positive)}</div>
+      <div className="note warn">{t(p.warning)}</div>
+      <p>{t(p.final)}</p>
     </div>
   );
 }
 
 export default function PlanPage() {
   const { t, lang } = useLang();
-  const info = useCodeInfo();
   const colors = useChartColors();
   const active = useActiveSection();
   const { data: dash } = useApi<Dashboard>('/api/dashboard');
@@ -131,12 +105,12 @@ export default function PlanPage() {
       <div className="note warn" role="note"><b><Tr text="Example plan, not advice." /></b> <Tr text="The companies, split and amounts below are a worked example. They are not a recommendation to buy. Do your own research, and check the live signal on each company page." /></div>
       <section id="market">
         <div className="grid g4">
-          <div className="panel stat"><div className="k">DSEX {dash ? (dash.live && marketState(dash.session).key === 'open' ? '(live)' : `(close ${fmtDateLang(dash.session?.sessionDate || dash.showingDate, lang)})`) : ''}</div><div className="v mono">{fmt(dsex?.value)}</div>
+          <div className="panel stat"><div className="k">DSEX {dash ? (dash.live && marketState(dash.session).key === 'open' ? t('(live)') : `(${t('close')} ${fmtDateLang(dash.session?.sessionDate || dash.showingDate, lang)})`) : ''}</div><div className="v mono">{fmt(dsex?.value)}</div>
             <div className="small mono">{dsex?.change == null ? t('change shows after the open') : `${dsex.change >= 0 ? '+' : ''}${fmt(dsex.change)} (${fmt(dsex.percent)}%)`}</div></div>
           <div className="panel stat"><div className="k">{t('Market breadth')}</div><div className="v mono">{dash ? `${dash.breadth.advanced} / ${dash.breadth.declined} / ${dash.breadth.unchanged}` : '—'}</div>
             <div className="small">{dash?.live ? '' : t('last session:') + ' '}{t('advanced / declined / unchanged')}</div></div>
           <div className="panel stat"><div className="k">FY2025–26 DSEX</div><div className="v mono up">+19%</div><div className="small">The Business Standard</div></div>
-          <div className="panel stat"><div className="k">Market cap, Aug 2026</div><div className="v mono">৳6.95 tn</div><div className="small down">−4.58% year on year</div></div>
+          <div className="panel stat"><div className="k">{t('Market cap, Aug 2026')}</div><div className="v mono">৳6.95 tn</div><div className="small down">{t('−4.58% year on year')}</div></div>
         </div>
         <div className="note">{t('The market recovered strongly in FY26, then the market cap fell. In this example, the purchases are spread over 3–6 months.')}</div>
       </section>
@@ -144,12 +118,11 @@ export default function PlanPage() {
       <h2 id="companies"><Tr text="Example companies: five-year analysis" /></h2>
       <div className="grid">{PLAN_COMPANIES.map((p) => <PlanCard key={p.code} p={p} colors={colors} />)}</div>
 
-      <h2 id="ranking"><Tr text="Overall comparison and ranking" /></h2>
+      <h2 id="ranking"><Tr text="Overall comparison" /></h2>
       <div className="panel table-wrap"><table>
-        <thead><tr><th>{t('Company')}</th><th>{t('Earnings trend')}</th><th>{t('Assessment')}</th></tr></thead>
-        <tbody>{PLAN_COMPANIES.map((p) => <tr key={p.code}><td><b className="mono"><CompanyCode code={p.code} {...info(p.code)} /></b><div className="small">{p.name}</div></td><td>{t(p.trend)}</td>
-          <td><span className={`pill ${p.good ? 's-research' : 's-caution'}`}>{t(p.verdict)}</span></td></tr>)}</tbody>
-      </table><p className="small muted"><Tr text="These are first fundamental checks, not full buy ratings. Check the latest quarterly cash flows, loan quality, regulatory disclosures and management risks before a final decision." /></p></div>
+        <thead><tr><th>{t('Company')}</th><th>{t('Earnings trend')}</th></tr></thead>
+        <tbody>{PLAN_COMPANIES.map((p) => <tr key={p.code}><td>{t(p.name)}<div className="small muted">{t(p.sector)}</div></td><td>{t(p.trend)}</td></tr>)}</tbody>
+      </table><p className="small muted"><Tr text="These are worked examples with made-up figures. For a real company, also read its latest quarterly cash flows, loan quality, regulatory disclosures and management risks." /></p></div>
 
       <h2 id="portfolio"><Tr text="Example portfolio split" /></h2>
       <div className="grid">
@@ -162,13 +135,11 @@ export default function PlanPage() {
           </div>
           <div className="alloc-bar">{ALLOCATION.map((a) => <div key={a.label} style={{ width: `${a.pct}%`, background: `var(${a.color})` }} title={a.label} />)}</div>
           <div className="table-wrap"><table>
-            <thead><tr><th>{t('Holding')}</th><th className="n">{t('Share')}</th><th className="n">{t('Amount')}</th><th className="n">{t("Shares at today's price")}</th></tr></thead>
+            <thead><tr><th>{t('Holding')}</th><th className="n">{t('Share')}</th><th className="n">{t('Amount')}</th></tr></thead>
             <tbody>{ALLOCATION.map((a) => {
               const amt = (initial * a.pct) / 100;
-              return <tr key={a.label}><td><b>{t(a.label)}</b><div className="small muted">{t(a.note)}</div></td><td className="n mono">{a.pct}%</td><td className="n mono">{taka(amt)}</td>
-                <td className="n mono">{a.code ? <SharesAtPrice code={a.code} amount={amt} /> : '—'}</td></tr>;
+              return <tr key={a.label}><td><b>{t(a.label)}</b><div className="small muted">{t(a.note)}</div></td><td className="n mono">{a.pct}%</td><td className="n mono">{taka(amt)}</td></tr>;
             })}</tbody></table></div>
-          <p className="small muted"><Tr text={'"Shares at today\'s price" is the whole shares you can buy, before brokerage fees.'} /></p>
         </div>
         <div className="panel"><b>{t('Monthly plan')}</b>
           <table><tbody>{MONTHLY_SPLIT.map(([k, f]) => <tr key={k}><td>{t(k)}</td><td className="n mono">{taka(monthly * f)}</td></tr>)}
@@ -196,12 +167,6 @@ export default function PlanPage() {
         <div className="grid g2">{RESEARCH.map((code) => <ResearchItem key={code} code={code} />)}</div></div>
     </>
   );
-}
-
-function SharesAtPrice({ code, amount }: { code: string; amount: number }) {
-  const { data } = useApi<CompanyDetail>('/api/company/' + encodeURIComponent(code));
-  const price = data?.company.price;
-  return <>{price && price > 0 ? `${Math.floor(amount / price)} × ৳${fmt(price)}` : '—'}</>;
 }
 
 function ResearchItem({ code }: { code: string }) {

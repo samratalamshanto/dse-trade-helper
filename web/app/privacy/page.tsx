@@ -1,6 +1,7 @@
-'use client';
-
+import type { Metadata } from 'next';
 import { Tr } from '@/components/Tr';
+
+export const metadata: Metadata = { title: 'Privacy' };
 
 // Plain statement of what the app keeps; Google's OAuth consent screen links here.
 export default function PrivacyPage() {

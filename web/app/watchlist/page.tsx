@@ -118,7 +118,7 @@ export default function WatchlistPage() {
                 <td><div className="co-cell"><WatchButton code={code} /><div>
                   <a className="mono" href={'/c/' + encodeURIComponent(code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={code} category={r?.category} board={r?.board} /></b></a>
                   <div className="small muted">{r ? `${r.name} · ${t(sectorName(r.sector))}` : t(data ? 'Not in the latest DSE list' : 'Loading…')}</div>
-                  {r?.trades != null ? <div className="small muted">{t('Trd')} {fmt(r.trades, 0)} | {t('Vol')} {fmt(r.volume, 0)} | {t('Val')} {fmt(r.valueMn, 2)} mn</div> : null}
+                  {r?.trades != null ? <div className="small muted">{t('Trd')} {fmt(r.trades, 0)} | {t('Vol')} {fmt(r.volume, 0)} | {t('Val')} {fmt(r.valueMn, 2)} {t('mn')}</div> : null}
                   <CategoryChangePill code={code} />
                   <div className="small co-links" onClick={(e) => e.stopPropagation()}>
                     <a href={'/alerts?type=price_below&code=' + encodeURIComponent(code)} className="muted">{t('Alert if it falls')}</a>

@@ -1,6 +1,7 @@
-'use client';
-
+import type { Metadata } from 'next';
 import { Tr } from '@/components/Tr';
+
+export const metadata: Metadata = { title: 'Terms of service' };
 
 // Public terms; Google's OAuth consent screen links here.
 export default function TermsPage() {
