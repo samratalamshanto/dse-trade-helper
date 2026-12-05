@@ -114,7 +114,7 @@ function AllCompanies() {
       <h1><Tr text="Companies" /></h1>
       <p className="small muted"><Tr text="Automatic rule results, not advice." /></p>
       <CompanyTabs />
-      <p className="muted">{data ? <>{rows.length} companies listed{fresh < rows.length ? `, ${fresh} with the newest data` : ''}. </> : null}Click a row for the full explanation.</p>
+      <p className="muted">{data ? <><Tr text="{n} companies listed" n={rows.length} />{fresh < rows.length ? <>, <Tr text="{n} with the newest data" n={fresh} /></> : ''}. </> : null}<Tr text="Click a row for the full explanation." /></p>
       <div className="panel filter-panel">
         <QuickPickChips active={presets} onPick={(p, wasOn) => {
           const next = wasOn ? presets.filter((k) => k !== p.key) : [...presets, p.key];
@@ -181,7 +181,7 @@ function AllCompanies() {
                 <div className="small muted">{r.name}{r.sector ? ' · ' + sectorName(r.sector) : ''}</div>
                 {r.stale ? <span className="pill s-neutral" title={t('Saved before the latest rule update; it refreshes in the background.')}>{t('old data')}</span> : null}</div></div></td>
               <td data-label="Signal"><SignalPill signal={r.signal as Signal} href={'/c/' + encodeURIComponent(r.code)} missed={r.missed} /></td>
-              <td data-label="Warnings"><FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} />{r.flags.length ? <div className="small muted">{r.flags.join(', ')}</div> : null}</td>
+              <td data-label="Warnings"><FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} />{r.flags.length ? <div className="small muted">{r.flags.map((f) => t(f)).join(', ')}</div> : null}</td>
               <td className="n mono" data-label="Score">{r.score}</td><td className="n mono" data-label="Price">৳{fmt(r.price)}</td>
               <td data-label="52-wk"><RangeCell price={r.price} low={r.weekLow52} high={r.weekHigh52} /></td>
               <td className="n mono" data-label="P/E">{fmt(r.pe, 1)}</td><td className="n mono" data-label="Yield">{r.dividendYield != null ? fmt(r.dividendYield, 1) + '%' : '—'}</td>
