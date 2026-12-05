@@ -67,7 +67,7 @@ for (const theme of THEMES) {
 
       // Select rule type first (may need retry due to hydration)
       await expect(async () => {
-        await page.getByLabel('Rule type').selectOption('price_below');
+        await page.getByLabel('Rule type', { exact: true }).selectOption('price_below');
         await expect(page.getByLabel('Target price (৳)')).toBeVisible({ timeout: 1_000 });
       }).toPass();
 
@@ -99,7 +99,7 @@ for (const theme of THEMES) {
       await target.fill('230');
       await expect(warning).toBeVisible();
       await expect(target).toHaveAttribute('aria-describedby', 'warn-target');
-      await page.getByLabel('Rule type').selectOption('price_above');
+      await page.getByLabel('Rule type', { exact: true }).selectOption('price_above');
       await target.fill('220');
       await expect(warning).toBeVisible();
     });

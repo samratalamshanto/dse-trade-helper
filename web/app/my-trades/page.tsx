@@ -62,7 +62,7 @@ export default function TradesPage() {
 
       {trades && !trades.length ? null : <div className={`panel ${css.section}`}>
         <div className={`${css.form} ${css.filters}`}>
-          <FilterBox value={q} onChange={setQ} label="Search code or note" />
+          <label className={css.searchField}>{tr('Search')}<FilterBox value={q} onChange={setQ} label="Search code or note" /></label>
           <label className={css.wide}>{tr('Side')}
             <select value={side} onChange={(e) => setSide(e.target.value as SideFilter)}>
               <option value="ALL">{tr('Buys and sells')}</option><option value="BUY">{tr('Buys only')}</option><option value="SELL">{tr('Sells only')}</option>
@@ -104,7 +104,7 @@ function TradeTable({ trades, shown, realisedBy, onClear, resetKey }: { trades: 
       <tbody>{pageRows.map((t) => {
         const earned = t.side === 'SELL' ? realisedBy.get(t.id) ?? null : null;
         return (
-          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b><CompanyCode code={t.code} {...info(t.code)} /></b></td>
+          <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <a className="mono" href={'/c/' + encodeURIComponent(t.code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={t.code} {...info(t.code)} /></b></a></td>
             <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td>
             <td className={`n ${tone(earned)}`} data-label={tr('Earned')}>{t.side === 'SELL' ? signed(earned) : '—'}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td></tr>
         );

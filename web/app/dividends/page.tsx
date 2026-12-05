@@ -24,7 +24,7 @@ type Calendar = Awaited<ReturnType<typeof dividendCalendar>>;
 function CompanyCell({ r, board }: { r: CalendarRow; board?: string | null }) {
   const { t } = useLang();
   return (
-    <td><b className="mono"><CompanyCode code={r.code} category={r.category} board={board} /></b> {r.fraud !== 'clean' ? <FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} /> : null}
+    <td><a className="mono" href={'/c/' + encodeURIComponent(r.code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={r.code} category={r.category} board={board} /></b></a> {r.fraud !== 'clean' ? <FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(r.code) + '#safety'} flags={r.flags} /> : null}
       <div className="small muted">{r.name}{r.sector ? ' · ' + t(sectorName(r.sector)) : ''}</div></td>
   );
 }
@@ -60,7 +60,7 @@ const useHashTab = (): Tab => {
 };
 
 const YieldCell = ({ r }: { r: CalendarRow }) => (
-  <td data-label="12-month cash yield" className="n mono">{r.yieldPct != null ? <>{fmt(r.yieldPct, 2)}%{r.yieldBasis ? <> <Info text={r.yieldBasis} /></> : null}{r.yieldPct < 1 ? <> <PillPopover className="pill s-neutral" pill={<Tr text="tiny" />} meaning="The cash paid in the last 12 months is less than 1% of the price." /></> : null}</> : '—'}</td>
+  <td data-label="12-month cash yield" className="n mono">{r.yieldPct != null ? <>{fmt(r.yieldPct, 2)}%{r.yieldBasis ? <> <Info text={r.yieldBasis} /></> : null}{r.yieldPct < 1 ? <div><PillPopover className="pill s-neutral" pill={<Tr text="tiny" />} meaning="The cash paid in the last 12 months is less than 1% of the price." /></div> : null}</> : '—'}</td>
 );
 
 function RecordCell({ r, today }: { r: CalendarRow; today: string }) {

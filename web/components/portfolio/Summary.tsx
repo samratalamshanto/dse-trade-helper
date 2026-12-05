@@ -39,7 +39,7 @@ export function Summary({ holdings, commissionPaid, dividends, noDividendData = 
       {card('Total result', <div className={`${css.value} ${css.headline} ${tone(result)}`}>{result == null ? (unpriced ? '—' : t('Working out…')) : signed(result)}</div>, 'Profit now + profit from sales + dividends')}
       {card('Value now', <div className={css.value}>{value == null ? '—' : `৳${fmt(value)}`}</div>, unpriced ? 'No live price yet' : undefined)}
       {card('Cost of shares held', <div className={css.value}>৳{fmt(cost)}</div>)}
-      {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{pl != null && cost ? ` (${fmt((pl / cost) * 100)}%)` : ''}</div>)}
+      {card('Profit / loss now', <div className={`${css.value} ${tone(pl)}`}>{signed(pl)}{pl != null && cost ? <div className="small">({fmt((pl / cost) * 100)}%)</div> : null}</div>)}
       {card('Profit / loss from sales', <div className={`${css.value} ${tone(realised)}`}>{signed(realised)}</div>)}
       {card('Dividends received', <div className={`${css.value} ${tone(dividends)}`}>{dividends == null ? '—' : `৳${fmt(dividends)}`}</div>,
         noDividendData.length ? <>{t('Not counted, no dividend data for:')} {noDividendData.join(', ')}</> : 'Cash dividends, sold shares included')}

@@ -20,6 +20,8 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font-sans), system-ui, sans-serif; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mono { font-family: var(--font-mono), ui-monospace, monospace; }
+/* The mono font has no Bangla letters; the fallback spaces Bangla words far apart, so Bangla mode uses the text font with even-width digits. */
+html[lang="bn"] .mono { font-family: var(--font-sans), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 a { color: var(--accent); }
 .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 aside { background: var(--panel); border-right: 1px solid var(--border); padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; }
@@ -60,7 +62,7 @@ main { padding: 22px 28px 60px; width: 100%; max-width: 1680px; margin: 0 auto; 
 input[type=file]::file-selector-button { min-height: 40px; margin-right: 10px; padding: 6px 14px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Inputs sit inset (field colour, inner shadow, normal weight) so they never look like buttons. */
-:where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) { background: var(--field); border: 1px solid var(--control-border); color: var(--text); box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) { font-family: inherit; background: var(--field); border: 1px solid var(--control-border); color: var(--text); box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
 ::placeholder { color: var(--muted); opacity: 1; }
 h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 10px; } h3 { font-size: 15px; margin: 0 0 8px; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
@@ -146,7 +148,8 @@ select { padding: 8px 10px; border-radius: 8px; font: inherit; }
 .tabs button { border: 1px solid var(--control-border); background: none; color: var(--muted); padding: 10px 14px; min-height: 44px; border-radius: 9px; cursor: pointer; font: inherit; white-space: nowrap; }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
 .info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); font-size: 10px; font-weight: 700; font-style: normal; cursor: help; position: relative; text-transform: none; letter-spacing: 0; vertical-align: 1px; }
-/* The circle stays 16 px; an invisible ring around it makes a 44 px tap target on phones. */
+/* The circle stays 16 px; an invisible ring around it makes a 44 px tap target on phones. It sits above a neighbour's tap ring. */
+.info { z-index: 1; }
 .info::before { content: ''; position: absolute; inset: -14px; }
 .info:hover::after, .info:focus::after { content: attr(data-tip); position: absolute; left: 50%; bottom: 140%; transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--text); color: var(--bg); padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 400; line-height: 1.4; z-index: 10; white-space: normal; }
 .brand { position: relative; }
@@ -189,9 +192,10 @@ select, .search input { min-height: 44px; }
 .ic { width: 1.05em; height: 1.05em; flex: none; vertical-align: -0.15em; }
 .t-good { color: var(--up); } .t-warn { color: var(--warn); } .t-bad { color: var(--down); } .t-neutral { color: var(--muted); }
 th { white-space: nowrap; }
-th[data-sort] .sort-btn::after { content: " ↕"; opacity: .6; }
-th[data-sort][aria-sort="ascending"] .sort-btn::after { content: " ▲"; color: var(--accent); }
-th[data-sort][aria-sort="descending"] .sort-btn::after { content: " ▼"; color: var(--accent); }
+/* A no-break space keeps the arrow on the line of the last word. */
+th[data-sort] .sort-btn::after { content: "\00a0↕"; opacity: .6; }
+th[data-sort][aria-sort="ascending"] .sort-btn::after { content: "\00a0▲"; color: var(--accent); }
+th[data-sort][aria-sort="descending"] .sort-btn::after { content: "\00a0▼"; color: var(--accent); }
 th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text); font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
 .sort-btn { all: unset; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; white-space: nowrap; padding: 4px 8px; border-radius: 6px; }
 .sort-btn:hover { background: var(--panel-2); color: var(--text); }
@@ -202,7 +206,7 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text); font
 .page-toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 0; margin: 4px 0 8px; background: var(--bg); }
 .page-toolbar .search { flex: 1 1 260px; max-width: 420px; }
 .page-toolbar ~ h2[id] { scroll-margin-top: 150px; }
-details.note > summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+details.note > summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 11px 0; }
 details.note[open] > summary { margin-bottom: 6px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .spin .ic { animation: spin 0.8s linear infinite; }
@@ -267,14 +271,17 @@ main h2[id], main section[id] { scroll-margin-top: 64px; }
 label.field { display: block; font-size: 13px; color: var(--muted); }
 label.field input:not([type=checkbox]):not([type=radio]):not([type=file]), label.field select { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 15px; }
 ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
+/* The whole row is the 44 px tap target: the label toggles the 18 px box. */
 .check { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+label.check, div.check { min-height: 44px; cursor: pointer; }
+.check > label { flex: 1; align-self: stretch; display: flex; align-items: center; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 
 /* Section headings inside panels: correct outline level, panel-heading size. */
 .panel h2.h3 { font-size: 15px; margin: 0 0 8px; }
 
 /* Watchlist */
-.watch-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--control-border); border-radius: 999px; background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; justify-content: center; }
+.watch-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--control-border); border-radius: 999px; background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; justify-content: center; }
 .watch-btn:hover { color: var(--text); border-color: var(--accent); }
 .watch-btn.on { color: var(--warn); border-color: var(--warn); }
 .watch-btn.with-text { min-height: 44px; padding: 8px 12px; border-radius: 8px; font-size: inherit; }
@@ -282,7 +289,9 @@ ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
 a.btn { text-decoration: none; }
 .watch-btn.on .ic path { fill: currentColor; }
 .watch-btn:not(.with-text) { padding: 6px; border-color: var(--control-border); background: transparent; }
-.co-cell { display: flex; align-items: center; gap: 6px; }
+/* Star and text start on the same top line, like every other cell in the row (cells align to the top). */
+.co-cell { display: flex; align-items: flex-start; gap: 6px; }
+@media (min-width: 641px) { .co-cell { min-width: 240px; } }
 .co-cell .watch-btn { margin-left: -8px; flex: none; }
 .nav-count { margin-left: auto; font-size: 12px; background: var(--panel-2); border-radius: 999px; padding: 1px 8px; color: var(--text); }
 .nav-count.nav-alert { background: var(--bad-soft); color: var(--down); font-weight: 600; }
@@ -313,6 +322,12 @@ table.compare td.best { background: var(--good-soft); box-shadow: inset 4px 0 0 
 .presets { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
 .presets .btn.active { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--accent-soft); }
 .chip-accent .ic { color: var(--accent); } .chip-up .ic { color: var(--up); } .chip-down .ic { color: var(--down); }
+/* Category chips look the same on every page: round, 44 px wide at least, one sideways-scrolling row on a phone. */
+.presets .btn.chip { padding: 6px 14px; border-radius: 999px; font-size: 14px; min-width: 44px; }
+@media (max-width: 640px) {
+  div.presets.chip-row { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; align-items: center; }
+  div.presets.chip-row > * { flex: none; }
+}
 .presets .chip.active { color: var(--bg); font-weight: 600; } .presets .chip.active .ic { color: inherit; }
 .presets .chip-accent.active { background: var(--accent); border-color: var(--accent); }
 .presets .chip-up.active { background: var(--up); border-color: var(--up); }
@@ -325,16 +340,21 @@ table.compare td.best { background: var(--good-soft); box-shadow: inset 4px 0 0 
 .sector-card { display: flex; flex-direction: column; gap: 6px; }
 .sector-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sector-stats { margin: 4px 0; }
+/* A label that wraps to two lines pushes its own value down; values sit on one shared bottom line instead. */
+.sector-stats > div { display: flex; flex-direction: column; justify-content: space-between; }
 .signal-split { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 6px 0 2px; }
 .signal-split .seg-research, .signal-legend .seg-research { background: var(--up); } .signal-split .seg-neutral, .signal-legend .seg-neutral { background: var(--muted); }
 .signal-split .seg-caution, .signal-legend .seg-caution { background: var(--warn); } .signal-split .seg-avoid, .signal-legend .seg-avoid { background: var(--down); }
-.sector-top { margin: 4px 0 8px; padding-left: 18px; } .sector-top li { display: flex; gap: 10px; align-items: center; padding: 0; } .sector-top li a { display: inline-flex; align-items: center; min-height: 44px; }
+.sector-top { margin: 4px 0 8px; padding-left: 0; } .sector-top li { display: flex; gap: 10px; align-items: center; padding: 0; } .sector-top li a { display: inline-block; min-height: 44px; padding-block: 11px; }
 
 /* Dashboard: my stocks and trust card */
 .my-stocks { margin-bottom: 14px; border-left: 4px solid var(--warn); }
 .my-stocks .today-head { flex-wrap: wrap; }
 .my-stocks .today-head h2 { margin: 0; }
 .my-stock-facts { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+/* On a narrow phone the facts drop under the code instead of pushing the row past the screen edge. */
+.my-stocks .today-list li { flex-wrap: wrap; }
+.my-stocks .today-list li > * { min-width: 0; }
 .trust { margin-top: 14px; }
 .trust ul { margin: 6px 0 0; padding-left: 18px; } .trust li { margin: 4px 0; }
 table.compare th[scope=row] { position: sticky; left: 0; background: var(--panel); z-index: 1; }
@@ -406,7 +426,9 @@ summary.toggle-btn:hover { border-color: var(--accent); background: var(--accent
   .topbar .mkt-visual { display: none; }
   .top-actions .lang-text { display: none; }
   .top-actions .btn { padding-left: 0; padding-right: 0; width: 44px; justify-content: center; }
-  .today-list li a, .open-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .open-link { display: inline-flex; align-items: center; min-height: 44px; }
+  /* inline-block, not flex: a flex item would take the link underline onto the grey board tag. */
+  .today-list li a { display: inline-block; min-height: 44px; padding-block: 11px; }
   .note .link-btn { min-height: 44px; }
 }
 .filter-toggle { display: none; }
@@ -452,7 +474,9 @@ summary.toggle-btn:hover { border-color: var(--accent); background: var(--accent
 .range-matches { margin: 6px 0 0; padding-left: 18px; }
 .range-matches li { margin-bottom: 4px; }
 .range-rule-form { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
-.range-rule-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+/* Field labels match the price-rule form on /alerts: small, grey, upper case. */
+.range-rule-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.range-rule-form label > :not(span) { text-transform: none; letter-spacing: normal; color: var(--text); }
 .range-rule-form select { min-width: 170px; }
 .range-rule-form input { width: 90px; min-height: 44px; }
 .range-rule-error { color: var(--down); margin: 0; flex-basis: 100%; }
@@ -460,7 +484,7 @@ summary.toggle-btn:hover { border-color: var(--accent); background: var(--accent
 /* Dividends: compact wide tables; the company column stays in view while the table scrolls sideways. */
 table.div-value th, table.div-value td { padding: 8px 6px; }
 table.div-value th:not([data-sort]) { white-space: normal; }
-table.div-value .sub { display: block; font-family: var(--font-sans), system-ui, sans-serif; font-size: 12px; color: var(--muted); }
+table.div-value .sub { text-wrap: balance; display: block; font-family: var(--font-sans), system-ui, sans-serif; font-size: 12px; color: var(--muted); }
 table.div-value span.sub { display: inline; }
 @media (min-width: 641px) {
   table.div-value tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 170px; max-width: 220px; }
@@ -526,7 +550,7 @@ table.cards td { vertical-align: top; }
   .all-table td .pill { white-space: nowrap; }
   .all-table th, .all-table .sort-btn { white-space: normal; }
   .all-table th, .all-table td, table.div-value th, table.div-value td { padding-inline: 5px; }
-  .all-table th, table.div-value th { vertical-align: bottom; }
+  .all-table th, table.div-value th { vertical-align: top; }
 }
 /* lane E: inline disclosure links in company notes stay text links on phones; the ::after box keeps the 44px tap area. */
 .score-ref { margin-left: 8px; }
@@ -597,8 +621,18 @@ table.cards td { vertical-align: top; }
 .sf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .sf-foot { margin: 10px 0 0; }
 .sf-badges { display: flex; flex-wrap: wrap; gap: 4px; }
-th.sf-th { white-space: normal; }
+th.sf-th { white-space: nowrap; }
 @media (max-width: 640px) { table.cards td.sf-changed { grid-column: 1 / -1; } }
+/* Watchlist: wide enough columns that a row stays 3-4 lines; the table scrolls sideways (with a fade) when the screen is narrower. */
+@media (min-width: 641px) {
+  .wl-table .co-cell { min-width: 300px; }
+  .wl-table td[data-label="Next dividend"] { min-width: 190px; }
+  .wl-table td[data-label="Decision facts"] .small > div, .co-links { white-space: nowrap; }
+}
+/* A 44 px tap area around small inline links and pills in lists, without making them look bigger. */
+.co-links a, main a.mono, td a[href^="/c/"], td button.pill, .today-list button.pill, .sector-card > a.small { position: relative; }
+.co-links a, .sector-card > a.small { display: inline-block; }
+.co-links a::after, main a.mono::after, td a[href^="/c/"]::after, td button.pill::after, .today-list button.pill::after, .sector-card > a.small::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 /* lane C audit: number boxes in range filters and range rules get the page's input padding; the short "1 year" header on /all stays on one line. */
 .within-label input, .col-filter-row input, .range-rule-form input { padding: 8px 10px; border-radius: 8px; font: inherit; }
 @media (min-width: 641px) { .all-table th[data-sort="change1y"] .sort-btn { white-space: nowrap; } }

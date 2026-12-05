@@ -52,7 +52,7 @@ test('watchlist: Alert if it falls prefills code and rule type on alerts page', 
   // The code box must be prefilled with GP.
   const codeInput = page.getByLabel('Company code');
   await expect(codeInput).toHaveValue('GP');
-  await expect(page.getByLabel('Rule type')).toHaveValue('price_below');
+  await expect(page.getByLabel('Rule type', { exact: true })).toHaveValue('price_below');
   await expect(page.getByLabel('My plan (optional)')).toBeVisible();
 });
 

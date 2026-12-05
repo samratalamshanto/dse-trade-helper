@@ -120,8 +120,10 @@ export function MyRules({ rows, companies, medians, watchlist }: Props) {
   const isBuy = BUY_KINDS.has(kind);
 
   return (
+    <>
+    {/* Heading above its panel, like "Add a rule" on the same page. */}
+    <h2 id="my-rules-heading"><Tr text="52-week range rules" /></h2>
     <div className="panel">
-      <h2 className="h3" id="my-rules-heading"><Tr text="52-week range rules" /></h2>
       <p className="small muted"><Tr text="Matches show here. With Telegram connected, each rule sends one message per trading day." /></p>
       {rules.length === 0 ? <p className="small muted"><Tr text="No rules yet: add one below." /></p> : null}
       {rules.map((r) => {
@@ -159,8 +161,8 @@ export function MyRules({ rows, companies, medians, watchlist }: Props) {
       {rules.length < RANGE_RULES_MAX && (
         <form onSubmit={addRule} className="range-rule-form">
           <label>
-            <span><Tr text="Kind" /></span>
-            <select aria-label={t('Kind')} value={kind} onChange={(e) => setKind(e.target.value as RangeRuleKind)}>
+            <span><Tr text="Rule type" /></span>
+            <select aria-label={t('Rule type (52-week range)')} value={kind} onChange={(e) => setKind(e.target.value as RangeRuleKind)}>
               {KIND_LABELS.map((kl) => <option key={kl.kind} value={kl.kind}>{t(kl.label)}</option>)}
             </select>
           </label>
@@ -184,12 +186,13 @@ export function MyRules({ rows, companies, medians, watchlist }: Props) {
               {QUICK_PICKS.map((q) => <option key={q.key} value={q.key}>{t(q.label)}</option>)}
             </select>
           </label>
-          <button type="submit" className="btn">
+          <button type="submit" className="btn primary">
             <Icon name="check" /><Tr text="Add range rule" />
           </button>
           {addError ? <p className="small range-rule-error" role="alert">{addError}</p> : null}
         </form>
       )}
     </div>
+    </>
   );
 }

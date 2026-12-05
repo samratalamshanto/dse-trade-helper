@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { bnDigits, useLang } from '@/components/i18n';
 import { useStoredValue } from '@/components/useStored';
 import { Icon } from '@/components/ui';
+import { scrollFade } from '@/components/scroll-fade';
 import { clampPage, DEFAULT_PAGE_SIZE, PAGE_SIZES, pageCount, pageWindow, parsePageSize } from '@/lib/paging';
 
 interface PagedProps<T> {
@@ -62,7 +63,7 @@ function PagedList<T>({ rows, children, className, resetKey = '' }: PagedProps<T
   return (
     <div ref={box} className={className ? 'paged ' + className : 'paged'}>
       {/* Only the table scrolls sideways; the pager stays in view below it. */}
-      <div className="table-wrap">{children(rows.slice(start, end))}</div>
+      <div className="table-wrap" ref={scrollFade}>{children(rows.slice(start, end))}</div>
       {/* Always shown for a non-empty list; arrows only when there is a second page, the size picker only past the smallest size. */}
       {rows.length ? (
         <nav ref={nav} tabIndex={-1} className="pager" aria-label={t('Pages')}>

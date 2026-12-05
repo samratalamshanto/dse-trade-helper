@@ -21,7 +21,7 @@ test('alerts: create and delete a rule', async ({ page }) => {
   await page.goto('/alerts');
   // A choice made before hydration is reset by React; retry until the form reacts to it.
   await expect(async () => {
-    await page.getByLabel('Rule type').selectOption('price_above');
+    await page.getByLabel('Rule type', { exact: true }).selectOption('price_above');
     await expect(page.getByLabel('Target price (৳)')).toBeVisible({ timeout: 1_000 });
   }).toPass();
   await page.getByLabel('Company code').fill('GP');

@@ -407,14 +407,14 @@ export default function PortfolioPage() {
         {listError ? <div className="note bad" role="alert">{tr(listError)}</div> : null}
         {data && !data.trades.length ? <p className="muted">{tr(paper ? 'No practice trades yet. Add one above to try it out.' : 'No trades yet. Import your broker file or add one above.')}</p> : null}
         {data?.trades.length ? (
-          <Paged rows={data.trades} resetKey={account}>{(pageRows) => <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th /></tr></thead>
+          <Paged rows={data.trades} resetKey={account}>{(pageRows) => <table className="cards"><thead><tr><th>{tr('Date')}</th><th>{tr('Trade')}</th><th className="n">{tr('Price')}</th><th className="n">{tr('Amount')}</th><th>{tr('Note')}</th><th>{tr('Actions')}</th></tr></thead>
             <tbody>{pageRows.map((t) => (
-              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <b><CompanyCode code={t.code} {...info(t.code)} /></b></td>
+              <tr key={t.id}><td>{fmtDateLang(t.date, lang)}</td><td><span className={`${css.side} ${t.side === 'BUY' ? css.buy : css.sell}`}>{tr(t.side)}</span> {t.quantity} <a className="mono" href={'/c/' + encodeURIComponent(t.code)} onClick={(e) => e.stopPropagation()}><b><CompanyCode code={t.code} {...info(t.code)} /></b></a></td>
                 <td className="n" data-label={tr('Price')}>৳{fmt(t.price)}</td><td className="n" data-label={tr('Amount')}>৳{fmt(tradeAmount(t))}</td><td className="muted" data-label={t.note ? tr('Note') : undefined}>{t.note}</td>
-                <td className={css.actions}>
+                <td><div className={css.actions}>
                   <button className="link-btn" type="button" aria-label={`Edit ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => { setFormNote(null); setListError(null); setEditing(t.id); setPriceCode(t.code); setForm({ date: t.date, code: t.code, side: t.side, quantity: String(t.quantity), price: String(t.price), commission: t.commission == null ? '' : String(t.commission), note: t.note }); openAdd(); }}>{tr('Edit')}</button>
                   <button className="link-btn danger" type="button" aria-label={`Delete ${t.side} ${t.quantity} ${t.code} on ${t.date}`} onClick={() => void remove(t)}>{tr('Delete')}</button>
-                </td></tr>
+                </div></td></tr>
             ))}</tbody></table>}</Paged>
         ) : null}
         {paper && data?.trades.length ? <div className={`${css.actions} ${css.section}`}><button className="link-btn danger" type="button" disabled={busy} onClick={() => void resetPractice()}>{tr('Reset practice account')}</button></div> : null}

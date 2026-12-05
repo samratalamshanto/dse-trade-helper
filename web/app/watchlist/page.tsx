@@ -106,7 +106,7 @@ export default function WatchlistPage() {
         <div className="picker-row"><FilterBox value={q} onChange={setQ} label="Find in your watchlist by code or name" /></div>
         <Paged rows={shownCodes} className="panel" resetKey={q}>{(pageRows) => !pageRows.length
           ? <p className="muted">{t('No company in your watchlist matches the search.')}</p>
-          : <table className="cards">
+          : <table className="cards wl-table">
           <thead><tr><th>{t('Company')}</th><th className="n">{t('Price')}</th><th className="n">{t('Today')}</th><th>{t('Signal')}</th><th>{t('Warning-sign check')}</th><th className="n">{t('Yield')}</th><th>{t('Next dividend')}</th><th>{t('Decision facts')}</th><StockFactHeads /></tr></thead>
           <tbody>{pageRows.map((code) => {
             const r = byCode[code];
@@ -120,7 +120,7 @@ export default function WatchlistPage() {
                   <div className="small muted">{r ? `${r.name} · ${t(sectorName(r.sector))}` : t(data ? 'Not in the latest DSE list' : 'Loading…')}</div>
                   {r?.trades != null ? <div className="small muted">{t('Trd')} {fmt(r.trades, 0)} | {t('Vol')} {fmt(r.volume, 0)} | {t('Val')} {fmt(r.valueMn, 2)} mn</div> : null}
                   <CategoryChangePill code={code} />
-                  <div className="small" onClick={(e) => e.stopPropagation()}>
+                  <div className="small co-links" onClick={(e) => e.stopPropagation()}>
                     <a href={'/alerts?type=price_below&code=' + encodeURIComponent(code)} className="muted">{t('Alert if it falls')}</a>
                     {' · '}
                     <a href={'/alerts?type=price_above&code=' + encodeURIComponent(code)} className="muted">{t('Alert if it rises')}</a>

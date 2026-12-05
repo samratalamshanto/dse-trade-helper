@@ -7,6 +7,8 @@
 .form label:not(:global(.btn)) { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .form input, .form select { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* In a table row the 44 px buttons overlap the cell padding, so their text sits on the row's first line. */
+@media (min-width: 641px) { td > .actions { margin-block: -11px; flex-wrap: nowrap; } }
 .side { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
 .buy { background: var(--good-soft); color: var(--up); }
 .sell { background: var(--bad-soft); color: var(--down); }
@@ -38,12 +40,12 @@
 .listHead h2 { margin: 0; }
 /* Trades page: the search box takes two columns, side and dates one each. */
 .filters { grid-template-columns: 2fr 1fr 1fr 1fr; }
-.filters > :global(.search) { align-self: end; max-width: none; min-width: 0; }
+.filters :global(.search) { max-width: none; min-width: 0; }
 /* .form input resets padding; the search box keeps room for its icon. */
-.filters > :global(.search) input { padding-left: 38px; }
+.filters :global(.search) input { padding-left: 38px; }
 @media (max-width: 640px) {
   .filters { grid-template-columns: 1fr 1fr; }
-  .filters > :global(.search), .filters > .wide { grid-column: 1 / -1; }
+  .filters > .searchField, .filters > .wide { grid-column: 1 / -1; }
   .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .invalid { border-color: var(--down) !important; outline-color: var(--down); }

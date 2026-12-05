@@ -136,7 +136,7 @@ export const BN: Record<string, string> = {
   // HoldingsTable
   'Avg buy ৳': 'গড় ক্রয়মূল্য ৳', 'Cost': 'খরচ', 'Price now': 'বর্তমান দাম', 'Value now': 'বর্তমান মূল্য',
   'Profit / Loss': 'লাভ / ক্ষতি', 'Fraud': 'প্রতারণা', 'Lot': 'লট', 'Buy price ৳': 'ক্রয়মূল্য ৳', 'Buy date': 'ক্রয়ের তারিখ',
-  'Edit': 'সম্পাদনা', 'Remove': 'সরান', 'Total': 'মোট',
+  'Edit': 'সম্পাদনা', 'Actions': 'কাজ', 'Search': 'খুঁজুন', 'Remove': 'সরান', 'Total': 'মোট',
   // AllocationChart
   'Portfolio allocation data': 'পোর্টফোলিও বরাদ্দের তথ্য', 'Other': 'অন্যান্য',
   // IncomeSection
@@ -488,7 +488,7 @@ export const BN: Record<string, string> = {
   'Near its high': 'সর্বোচ্চের কাছে',
   'Up from my buy': 'ক্রয় থেকে বেড়েছে',
   'Down from my buy': 'ক্রয় থেকে কমেছে',
-  'Kind': 'ধরন',
+  'Rule type (52-week range)': 'নিয়মের ধরন (৫২ সপ্তাহের সীমা)',
   'Within %': 'মধ্যে %',
   'Scope': 'পরিসর',
   'Add rule': 'নিয়ম যোগ করুন',

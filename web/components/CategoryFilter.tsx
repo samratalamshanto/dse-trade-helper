@@ -15,7 +15,7 @@ export function CategoryFilter({ value, onChange }: { value: string; onChange: (
       aria-pressed={value === cat} onClick={() => onChange(cat)}>{label}</button>
   );
   return (
-    <div role="group" aria-labelledby={labelId} className="presets" ref={scrollFade}>
+    <div role="group" aria-labelledby={labelId} className="presets chip-row" ref={scrollFade}>
       <span id={labelId} className="small muted">{t('Category')}:</span>
       {chip('', t('All'))}
       {CATEGORIES.map((c) => chip(c, c))}

@@ -268,7 +268,7 @@ test.describe('/alerts range rules', () => {
 
   test('a rule with a quick pick only matches companies that pass it', async ({ page }) => {
     const p = panel(page);
-    await p.getByLabel('Kind', { exact: true }).selectOption('nearLow');
+    await p.getByLabel('Rule type (52-week range)', { exact: true }).selectOption('nearLow');
     await p.getByLabel('Within %', { exact: true }).fill('30');
     await p.getByLabel('Quick pick', { exact: true }).selectOption('good');
     await p.getByRole('button', { name: 'Add range rule' }).click();
@@ -280,7 +280,7 @@ test.describe('/alerts range rules', () => {
 
   test('adding a rule, seeing it matched, and deleting it', async ({ page }) => {
     const p = panel(page);
-    await p.getByLabel('Kind', { exact: true }).selectOption('nearLow');
+    await p.getByLabel('Rule type (52-week range)', { exact: true }).selectOption('nearLow');
     await p.getByLabel('Within %', { exact: true }).fill('30');
     await p.getByRole('button', { name: 'Add range rule' }).click();
     await expect(p.getByText(/Near its low 30%/)).toBeVisible();
@@ -292,7 +292,7 @@ test.describe('/alerts range rules', () => {
 
   test('rules survive a page reload', async ({ page }) => {
     const p = panel(page);
-    await p.getByLabel('Kind', { exact: true }).selectOption('nearLow');
+    await p.getByLabel('Rule type (52-week range)', { exact: true }).selectOption('nearLow');
     await p.getByLabel('Within %', { exact: true }).fill('20');
     await p.getByRole('button', { name: 'Add range rule' }).click();
     await expect(p.getByText(/Near its low 20%/)).toBeVisible();

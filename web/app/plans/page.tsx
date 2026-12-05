@@ -100,9 +100,9 @@ export default function PlansPage() {
             </div>
             {p.live.status === 'reached' ? <p style={{ fontSize: 17, fontWeight: 700, margin: '8px 0' }}>Target reached — buy {p.boughtNow ? 'the other ' : ''}{p.live.remaining} now</p> : <p className="small">{p.live.text}</p>}
             <div className={css.meta}>
-              <span title="Counted from the buys in your Portfolio since this plan was made">Bought <b className="mono">{p.boughtNow}</b> of {p.quantity}</span>
-              <span>Target <b className="mono">{p.targetPrice == null ? '—' : '৳' + fmt(p.targetPrice)}</b></span>
-              <span>Now <b className="mono">{p.price == null ? '—' : '৳' + fmt(p.price)}</b></span>
+              <span title="Counted from the buys in your Portfolio since this plan was made">Bought <b>{p.boughtNow}</b> of {p.quantity}</span>
+              <span>Target <b>{p.targetPrice == null ? '—' : '৳' + fmt(p.targetPrice)}</b></span>
+              <span>Now <b>{p.price == null ? '—' : '৳' + fmt(p.price)}</b></span>
               <span>Until <b>{p.until ? fmtDate(p.until) : '—'}</b></span>
             </div>
             {p.note ? <p className="small muted">{p.note}</p> : null}
@@ -111,7 +111,7 @@ export default function PlansPage() {
                 <button className="btn" type="button" disabled={busy} aria-label={`Edit: ${p.code} plan`} onClick={() => setEditing(p.id)}>Edit</button>
                 {active ? <button className="btn" type="button" disabled={busy} aria-label={`Mark done: ${p.code} plan`} onClick={() => void act(() => put(p.id, toBody(p, 'done')), 'Could not update the plan.')}>Mark done</button> : null}
                 {active ? <button className="btn" type="button" disabled={busy} aria-label={`Cancel plan: ${p.code}`} onClick={() => void act(() => put(p.id, toBody(p, 'cancelled')), 'Could not update the plan.')}>Cancel plan</button> : null}
-                <button className="link-btn danger" type="button" disabled={busy} aria-label={`Delete: ${p.code} plan`} onClick={() => remove(p)}>Delete</button>
+                <button className="btn danger" type="button" disabled={busy} aria-label={`Delete: ${p.code} plan`} onClick={() => remove(p)}>Delete</button>
               </div>
             )}
           </article>

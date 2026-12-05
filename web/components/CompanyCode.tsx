@@ -28,5 +28,6 @@ function lookupFor(rows: CompanyRow[]): (code: string) => CodeInfo {
 // "GP[A]", then the board (PUBLIC, SME, ...) in grey.
 export function CompanyCode({ code, category, board }: { code: string } & CodeInfo) {
   const other = boardLabel(board);
-  return <>{codeWithCategory(code, category)}{other ? <>{' '}<span className="board-tag">{other}</span></> : null}</>;
+  // The space sits inside the inline-block tag, so a link's underline stops at the code instead of running under the gap.
+  return <>{codeWithCategory(code, category)}{other ? <span className="board-tag">{' ' + other}</span> : null}</>;
 }
