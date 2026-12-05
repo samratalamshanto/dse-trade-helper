@@ -45,7 +45,7 @@ function Search() {
   return (
     <div className="search" ref={box}>
       <Icon name="search" />
-      <input id="q" placeholder={t(phone ? 'Search company' : 'Company code or name')} autoComplete="off" aria-label={t('Search company')}
+      <input id="q" placeholder={t(phone ? 'Search' : 'Company code or name')} autoComplete="off" aria-label={t('Search company')}
         role="combobox" aria-expanded={open && hits.length > 0}
         aria-controls={open && hits.length > 0 ? 'suggest' : undefined}
         aria-activedescendant={open && hits.length > 0 ? `suggest-opt-${hi}` : undefined}
