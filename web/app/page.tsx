@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useStoredValue } from '@/components/useStored';
-import { useLang } from '@/components/i18n';
+import { bnDigits, useLang } from '@/components/i18n';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/components/AppProvider';
@@ -165,8 +165,8 @@ export default function DashboardPage() {
           <i style={{ width: `${(b.declined / total) * 100}%`, background: 'var(--down)' }} />
           <i style={{ width: `${(notTraded / total) * 100}%`, background: 'var(--panel-2)' }} />
         </div>
-        <div className="small breadth-labels"><span className="up">{b.advanced} {t('up')}</span><span className="muted">{b.unchanged} {t('unchanged')}</span><span className="down">{b.declined} {t('down')}</span>
-          {notTraded ? <span className="muted">+ {notTraded} {t('not traded')}</span> : null}</div>
+        <div className="small breadth-labels"><span className="up">{lang === 'bn' ? bnDigits(String(b.advanced)) : b.advanced} {t('up')}</span><span className="muted">{lang === 'bn' ? bnDigits(String(b.unchanged)) : b.unchanged} {t('unchanged')}</span><span className="down">{lang === 'bn' ? bnDigits(String(b.declined)) : b.declined} {t('down')}</span>
+          {notTraded ? <span className="muted">+ {lang === 'bn' ? bnDigits(String(notTraded)) : notTraded} {t('not traded')}</span> : null}</div>
       </section>
       <MarketCards />
       <HoldingsToday onHeld={onHeld} />
