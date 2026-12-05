@@ -133,7 +133,7 @@ export default function WatchlistPage() {
                 <td data-label={t('Signal')}>{r ? <SignalPill signal={r.signal as Signal} href={'/c/' + encodeURIComponent(code)} missed={r.missed} /> : '—'}</td>
                 <td data-label={t('Warning-sign check')}>{r ? <FraudPill level={r.fraud as FraudLevel} href={'/c/' + encodeURIComponent(code) + '#safety'} flags={r.flags} /> : '—'}</td>
                 <td className="n mono" data-label={t('Yield')}>{r?.dividendYield != null ? fmt(r.dividendYield, 1) + '%' : '—'}</td>
-                <td data-label={t('Next dividend')}>
+                <td className="wl-next" data-label={t('Next dividend')}>
                   {dv
                     ? <>{t(`${pctNum(dv.cashPct)}%`)} · {t('buy by')} <LastBuy r={dv} /><div className="small muted">{t('record date')} {fmtDateLang(dv.recordDate, lang)}</div></>
                     : rdv && ((rdv.cashPct != null && rdv.cashPct > 0) || (rdv.stockPct != null && rdv.stockPct > 0))
@@ -147,7 +147,7 @@ export default function WatchlistPage() {
                         </div></>
                       : <span className="muted">{t('none announced')}</span>}
                 </td>
-                <td data-label={t('Decision facts')}>
+                <td className="wl-facts" data-label={t('Decision facts')}>
                   {r ? (
                     <div className="small">
                       {rs ? <div><PositionBar position={rs.position} /> {t(`${fmt(rs.aboveLowPct, 1)}% above 52-wk low`)}</div> : null}

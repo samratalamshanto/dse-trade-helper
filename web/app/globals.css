@@ -626,8 +626,8 @@ th.sf-th { white-space: nowrap; }
 /* Watchlist: wide enough columns that a row stays 3-4 lines; the table scrolls sideways (with a fade) when the screen is narrower. */
 @media (min-width: 641px) {
   .wl-table .co-cell { min-width: 300px; }
-  .wl-table td[data-label="Next dividend"] { min-width: 190px; }
-  .wl-table td[data-label="Decision facts"] .small > div, .co-links { white-space: nowrap; }
+  .wl-table td.wl-next { min-width: 190px; }
+  .wl-table td.wl-facts .small > div, .co-links { white-space: nowrap; }
 }
 /* A 44 px tap area around small inline links and pills in lists, without making them look bigger. */
 .co-links a, main a.mono, td a[href^="/c/"], td button.pill, .today-list button.pill, .sector-card > a.small { position: relative; }
