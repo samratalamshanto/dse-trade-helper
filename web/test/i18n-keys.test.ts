@@ -6,7 +6,7 @@ import { bnDate, bnDigits, translateLine } from '../components/i18n-match.ts';
 
 // Files whose visible text goes through t() or <Tr>; each literal there must have a Bangla entry.
 const FILES = [
-  'app/layout.tsx', 'app/page.tsx', 'app/alerts/page.tsx', 'app/portfolio/page.tsx', 'app/my-trades/page.tsx', 'app/scorecard/page.tsx', 'app/dividends/page.tsx', 'app/watchlist/page.tsx', 'app/plans/page.tsx', 'app/sectors/page.tsx',
+  'app/layout.tsx', 'app/page.tsx', 'app/alerts/page.tsx', 'app/portfolio/page.tsx', 'app/my-trades/page.tsx', 'app/scorecard/page.tsx', 'app/dividends/page.tsx', 'app/watchlist/page.tsx', 'app/plans/page.tsx', 'app/sectors/page.tsx', 'app/all/page.tsx', 'app/plan/page.tsx', 'app/privacy/page.tsx', 'app/terms/page.tsx',
   'components/company/CompanyView.tsx', 'components/company/Overview.tsx', 'components/company/Valuation.tsx', 'components/company/SafetyOwners.tsx',
   'components/planner/BuyPlanner.tsx', 'components/planner/DashboardCards.tsx',
   'components/portfolio/LimitsPanel.tsx', 'components/portfolio/MyData.tsx', 'components/portfolio/SyncPanel.tsx', 'components/portfolio/Summary.tsx',

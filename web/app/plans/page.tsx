@@ -75,7 +75,7 @@ export default function PlansPage() {
   return (
     <>
       <h1><Tr text="Buy plans" /></h1>
-      <p className="muted small">Make a plan from a company page with <b>Plan a buy</b>. A plan turns green when today&apos;s price is at or under your target. Learning aid, not investment advice.</p>
+      <p className="muted small"><Tr text="Make a plan from a company page with" /> <b><Tr text="Plan a buy" /></b>. <Tr text="A plan turns green when today's price is at or under your target. Learning aid, not investment advice." /></p>
       <KeyStoppedNote />
       <UnreadableNote />
       {error ? <div className="note bad" role="alert">{error}</div> : null}
@@ -85,7 +85,7 @@ export default function PlansPage() {
       </RetryNote> : null}
       {data?.badRows.length ? <div className="note warn">Rows {data.badRows.join(', ')} in the plans tab of your Google Sheet could not be read; fix them in the Sheet.</div> : null}
       {!data && (busy || !ready) ? <div className="skel" style={{ height: 120 }} aria-busy="true" aria-label="Loading plans" /> : null}
-      {data && !data.plans.length ? <div className="panel empty"><p>No plans yet. Open a company and use <b>Plan a buy</b>, then <b>Save as plan</b>.</p><p><Link className="btn primary" href="/all"><Tr text="Browse companies" /></Link></p></div> : null}
+      {data && !data.plans.length ? <div className="panel empty"><p><Tr text="No plans yet. Open a company and use" /> <b><Tr text="Plan a buy" /></b>, <Tr text="then" /> <b><Tr text="Save as plan" /></b>.</p><p><Link className="btn primary" href="/all"><Tr text="Browse companies" /></Link></p></div> : null}
       {data?.plans.length ? <div className="tabs who-tabs" role="group" aria-label={t('Show plans')} style={{ marginBottom: 12 }}>
         {FILTERS.map(([k, l]) => <button key={l} type="button" className="tab-link" aria-pressed={show === k} onClick={() => setShow(k)}>{t(l)}</button>)}
       </div> : null}
@@ -96,7 +96,7 @@ export default function PlansPage() {
           <article key={p.id} className={`panel ${css.card} ${p.live.status === 'reached' ? css.reached : ''}`} aria-label={`${p.code} plan`}>
             <div className={css.cardTop}>
               <h2 className="h3" style={{ margin: 0 }}><Link href={'/c/' + encodeURIComponent(p.code)} className="mono"><CompanyCode code={p.code} {...info(p.code)} /></Link> · {p.quantity} shares</h2>
-              <span className={`pill ${STATUS_PILL[p.live.status]}`}>{statusWord(p)}</span>
+              <span className={`pill ${STATUS_PILL[p.live.status]}`}>{t(statusWord(p))}</span>
             </div>
             {p.live.status === 'reached' ? <p style={{ fontSize: 17, fontWeight: 700, margin: '8px 0' }}>Target reached — buy {p.boughtNow ? 'the other ' : ''}{p.live.remaining} now</p> : <p className="small">{p.live.text}</p>}
             <div className={css.meta}>
