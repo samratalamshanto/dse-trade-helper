@@ -24,7 +24,7 @@ a { color: var(--accent); }
 .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 aside { background: var(--panel); border-right: 1px solid var(--border); padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; }
 .brand { font-weight: 700; font-size: 17px; display: flex; gap: 8px; align-items: center; margin: 0 6px 22px; white-space: nowrap; }
-.brand span { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: #fff; }
+.brand span { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: var(--on-fill); }
 aside a { display: flex; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
 aside a:hover, aside a.active { background: var(--panel-2); }
 .navlabel { font-size: 11px; letter-spacing: .08em; color: var(--muted); margin: 14px 8px 6px; }
@@ -175,7 +175,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 /* The QR code keeps a white quiet zone in dark theme too, so phone cameras can read it. */
 .tg-connect svg { background: #fff; padding: 8px; border-radius: 8px; }
 aside .menu-btn { display: none; }
-.skip-link { position: absolute; left: 8px; top: -60px; z-index: 20; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 8px; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 20; background: var(--accent); color: var(--on-fill); padding: 10px 14px; border-radius: 8px; }
 .skip-link:focus { top: 8px; }
 #view:focus { outline: none; }
 .link-btn { all: unset; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
