@@ -9,9 +9,10 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/all', label: 'Companies', icon: 'list' },
   { href: '/sectors', label: 'Sectors', icon: 'grid' },
   { href: '/dividends', label: 'Dividends', icon: 'calendar' },
+  { href: '/after-dividend', label: 'After dividend', icon: 'trend' },
 ];
 
-// The three company views share one menu entry; these tabs switch between them.
+// The company views share one menu entry; these tabs switch between them.
 export function CompanyTabs() {
   const path = usePathname();
   const { t } = useLang();

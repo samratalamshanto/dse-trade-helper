@@ -2,7 +2,7 @@ import { analyze, currentYield, expectedLatestYear, sectorMedians, fiveYearSumma
 import { dividendStatus, dhakaToday, latestRecordDividend, previousTradingDay, toIso, type RecordDividend } from './announcements.ts';
 import { DATA_VERSION } from './company.ts';
 import { paidYears } from './dividend-checks.ts';
-import { noTradesInYear, priceHistory } from './price-history.ts';
+import { afterDividends, noTradesInYear, priceHistory } from './price-history.ts';
 import { stockFacts } from './stock-facts.ts';
 import { dsexHistory } from './index-history.ts';
 import { snapshot, intraday, livePrices, marketSession, seen, remember, SNAPSHOT_TTL_MS, FAILURE_TTL_MS, type MarketSession, type SnapshotRow, type Intraday, type Snapshot } from './dse.ts';
@@ -195,6 +195,21 @@ async function buildDividendCalendar() {
 export const dividendCalendar = memoBySource(buildDividendCalendar);
 
 export type CalendarRow = Awaited<ReturnType<typeof dividendCalendar>>['upcoming'][number];
+
+// Every dividend inside each company's stored price series (about one year) and how the price moved around it.
+async function buildAfterDividendList() {
+  const live: Live = await livePrices().catch(() => ({}));
+  const rows = Object.values(allCompanies()).flatMap((stored) => {
+    const c = withLive(stored, live);
+    return afterDividends(c.series ?? [], c.events?.declarations ?? [], c.faceValue ?? null)
+      .map((d) => ({ code: c.code, name: c.name, sector: c.sector, category: c.category, price: c.price, ...d }));
+  });
+  return { today: dhakaToday(), rows: rows.sort((a, b) => b.recordDate.localeCompare(a.recordDate)), scan: scanState(), session: await marketSession().catch(() => null) };
+}
+
+export const afterDividendList = memoBySource(buildAfterDividendList);
+
+export type AfterDividendRow = Awaited<ReturnType<typeof afterDividendList>>['rows'][number];
 
 // DSE clears its live figures before each open, so keep the last traded session to show until trading starts.
 let lastSession: LastSession | null | undefined;
