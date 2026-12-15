@@ -13,7 +13,7 @@ import { Icon, type IconName } from '@/components/ui';
 const NAV: { group: string; items: { href: string; label: string; icon: IconName; also?: string[] }[] }[] = [
   { group: 'EXPLORE', items: [
     { href: '/', label: 'Dashboard', icon: 'home' },
-    { href: '/all', label: 'Companies', icon: 'list', also: ['/sectors', '/dividends'] },
+    { href: '/all', label: 'Companies', icon: 'list', also: ['/sectors', '/dividends', '/after-dividend'] },
     { href: '/compare', label: 'Compare', icon: 'columns' },
     { href: '/range', label: '52-week range', icon: 'trend' },
     { href: '/warning-signs', label: 'Warning signs', icon: 'high' },
@@ -34,7 +34,7 @@ const NAV: { group: string; items: { href: string; label: string; icon: IconName
 ];
 
 const under = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
-// One menu entry covers the tabbed pages (Companies = /all, /sectors, /dividends).
+// One menu entry covers the tabbed pages (Companies = /all, /sectors, /dividends, /after-dividend).
 const isActive = (path: string, it: { href: string; also?: string[] }) => [it.href, ...(it.also ?? [])].some((h) => under(path, h));
 // 'page' on the item's own page, 'true' when a sibling tab of the item is open.
 function currentOf(path: string, it: { href: string; also?: string[] }): 'page' | 'true' | undefined {

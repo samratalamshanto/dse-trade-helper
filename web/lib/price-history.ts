@@ -205,3 +205,36 @@ export function priceHistory(series: readonly SeriesPoint[], declarations: reado
     exDates: exDates.filter((e) => e.date >= windowStart), noTradeDays: inWindow.length - tradedInWindow.length, lastTradeDate, illiquid,
   };
 }
+
+// One dividend and how the price moved around it. cum = the last traded day on or before the record date; ex = the first traded day after.
+// changePct and backDate use the cum price with the bonus taken out (cum ÷ (1 + bonus%)); the cash is not added back.
+export interface AfterDividend {
+  recordDate: string; cashPct: number | null; stockPct: number | null; cashPerShare: number;
+  cumDate: string; cumPrice: number; exDate: string; exPrice: number;
+  changePct: number; cashPaidPct: number; backDate: string | null; daysToBack: number | null;
+}
+
+export function afterDividends(series: readonly SeriesPoint[], declarations: readonly Declaration[], faceValue: number | null = DEFAULT_FACE_VALUE): AfterDividend[] {
+  const s = series.filter(traded);
+  const face = faceValue || DEFAULT_FACE_VALUE;
+  // A cash and a bonus declared apart on one record date are one dividend; max (not sum) so a stored repeat counts once.
+  const merged = new Map<string, Declaration>();
+  for (const d of declarations) {
+    if (d.noDividend || !d.recordDate) continue;
+    const m = merged.get(d.recordDate);
+    merged.set(d.recordDate, m ? { ...m, cashPct: Math.max(m.cashPct ?? 0, d.cashPct ?? 0) || null, stockPct: Math.max(m.stockPct ?? 0, d.stockPct ?? 0) || null } : d);
+  }
+  return adjust(s, [...merged.values()], face).exDates.map((e) => {
+    const k = s.findIndex((p) => p.date === e.date);
+    const cum = s[k - 1], ex = s[k];
+    const cashPerShare = ((e.cashPct ?? 0) / 100) * face;
+    const target = cum.price / (1 + (e.stockPct ?? 0) / 100);
+    const back = s.slice(k).find((p) => p.price >= target);
+    return {
+      recordDate: e.recordDate, cashPct: e.cashPct, stockPct: e.stockPct, cashPerShare,
+      cumDate: cum.date, cumPrice: cum.price, exDate: ex.date, exPrice: ex.price,
+      changePct: pct(target, ex.price), cashPaidPct: (cashPerShare / cum.price) * 100,
+      backDate: back?.date ?? null, daysToBack: back ? Math.round((Date.parse(back.date) - Date.parse(cum.date)) / DAY_MS) : null,
+    };
+  });
+}

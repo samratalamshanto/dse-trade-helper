@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { cashInWindow, oneYearChange, priceHistory, yearAgoClose } from '../lib/price-history.ts';
+import { afterDividends, cashInWindow, oneYearChange, priceHistory, yearAgoClose } from '../lib/price-history.ts';
 
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
 const series = (prices: number[]) => prices.map((price, i) => ({ date: day(i), price, volume: 100, open: price, high: price + 1, low: price - 1, trades: 5 }));
@@ -164,4 +164,43 @@ test('1-year total return adds the cash dividends to the price change (GP: price
   assert.strictEqual(priceHistory(pts, decls, 10, 230)!.changePct!.toFixed(1), '-16.1', 'a live price replaces the last close');
   assert.strictEqual(oneYearChange(pts, 230)!.yearAgo.price, 274);
   assert.strictEqual(priceHistory(pts, [{ recordDate: pts.at(-1)!.date.replace(/^\d{4}/, (y) => String(Number(y) - 2)), cashPct: 105 }], 10)!.totalReturnPct, h.changePct, 'an old record date adds nothing');
+});
+
+test('afterDividends: price on the last day to buy, the first day after, and when it got back', () => {
+  // record date day(2); day(3) is a no-trade suspension day; ex day is day(4)
+  const s = series([100, 101, 102, 0, 98, 99, 103, 104]).map((p, i) => (i === 3 ? { ...p, volume: 0, trades: 0 } : p));
+  const [d] = afterDividends(s, [{ cashPct: 30, recordDate: day(2) }], 10);
+  assert.deepStrictEqual([d.cumDate, d.cumPrice, d.exDate, d.exPrice, d.cashPerShare], [day(2), 102, day(4), 98, 3]);
+  assert.strictEqual(+d.changePct.toFixed(2), -3.92);
+  assert.strictEqual(+d.cashPaidPct.toFixed(2), 2.94);
+  assert.deepStrictEqual([d.backDate, d.daysToBack], [day(6), 4]);
+});
+
+test('afterDividends: not back yet gives nulls; a bonus lowers the price to get back to', () => {
+  const [cash] = afterDividends(series([100, 100, 90, 95]), [{ cashPct: 50, recordDate: day(1) }], 10);
+  assert.deepStrictEqual([cash.backDate, cash.daysToBack], [null, null]);
+  const [bonus] = afterDividends(series([100, 100, 90, 95]), [{ stockPct: 10, recordDate: day(1) }], 10);
+  assert.deepStrictEqual([bonus.cashPerShare, bonus.backDate], [0, day(3)], '100 ÷ 1.1 = 90.9, so 90 is not back and 95 is');
+});
+
+test('afterDividends: no dividend inside the series gives an empty list', () => {
+  assert.deepStrictEqual(afterDividends(series([100, 101]), [{ cashPct: 10, recordDate: '2020-01-01' }], 10), []);
+  assert.deepStrictEqual(afterDividends([], [{ cashPct: 10, recordDate: day(1) }], 10), []);
+});
+
+test('afterDividends: a bonus is taken out of the price change, so a 20% bonus cut shows about 0%', () => {
+  const [d] = afterDividends(series([100, 100, 83.4]), [{ stockPct: 20, recordDate: day(1) }], 10);
+  assert.ok(Math.abs(d.changePct) < 0.2, `got ${d.changePct}`);
+  assert.strictEqual(d.cashPaidPct, 0);
+});
+
+test('afterDividends: cash and bonus declared apart on one record date count as one dividend', () => {
+  const rows = afterDividends(series([100, 100, 80, 90]), [{ cashPct: 50, recordDate: day(1) }, { stockPct: 10, recordDate: day(1) }], 10);
+  assert.strictEqual(rows.length, 1);
+  assert.deepStrictEqual([rows[0].cashPct, rows[0].stockPct, rows[0].cashPerShare], [50, 10, 5]);
+});
+
+test('afterDividends: the same declaration stored twice counts once', () => {
+  const [d] = afterDividends(series([100, 100, 95]), [{ cashPct: 50, recordDate: day(1) }, { cashPct: 50, recordDate: day(1) }], 10);
+  assert.deepStrictEqual([d.cashPct, d.cashPerShare], [50, 5]);
 });
